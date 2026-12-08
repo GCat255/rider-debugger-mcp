@@ -20,20 +20,28 @@
 
 ## 快速开始（4 步完成接入）
 
-### 1. 构建并安装 Rider 插件
+### 1. 安装 Rider 插件
 
-在仓库根目录执行构建打包，可通过 `-PlocalIdePath` 指定本机 Rider 安装目录：
+- **方式 A（推荐，支持自动更新）**：
+  1. 打开 Rider：<kbd>Settings</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Manage Plugin Repositories...</kbd>
+  2. 添加自定义插件源：`https://gcat255.github.io/rider-debugger-mcp/updatePlugins.xml`
+  3. 切回 Marketplace 页签搜索 **Rider Debugger Bridge**，点击安装并重启 Rider。
 
-```powershell
-$env:JAVA_HOME = 'C:\Path\To\JetBrains Rider\jbr'
-.\gradlew.bat buildPlugin -PlocalIdePath="C:\Path\To\JetBrains Rider"
-```
+- **方式 B（直接下载离线包，无需本地编译）**：
+  1. 从 [GitHub Releases](https://github.com/GCat255/rider-debugger-mcp/releases/latest) 下载 `rider-debugger-mcp-<version>.zip`（或运行 `gh release download -R GCat255/rider-debugger-mcp -p '*.zip'`）。
+  2. 打开 Rider：<kbd>Settings</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Install Plugin from Disk...</kbd>，选择下载的 `.zip` 文件并重启 Rider。
 
-打包产物位于 `build/distributions/rider-debugger-mcp-<version>.zip`。安装步骤如下：
+- **方式 C（可选：从源码本地构建）**：
+  在仓库根目录使用 JDK 21 执行构建（默认按 `gradle.properties` 中的 `platformVersion` 下载 SDK；若本地 Rider 为 2025.2–2026.1 且内置 JBR ≤ 24，也可通过 `-PlocalIdePath` 指定本地安装目录）：
 
-1. 打开 Rider：<kbd>Settings</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Install Plugin from Disk...</kbd>
-2. 选择上述 `.zip` 文件并重启 Rider。
-3. 打开任意工程后，查看 Rider 底部工具窗 **Rider Debugger Bridge**，状态显示为 `Bridge Running`（默认地址 `http://127.0.0.1:29202`）即表示插件启动成功。
+  ```powershell
+  $env:JAVA_HOME = 'C:\Path\To\jdk-21'
+  .\gradlew.bat buildPlugin
+  ```
+
+  打包产物位于 `build/distributions/rider-debugger-mcp-<version>.zip`。
+
+安装完成后打开任意工程，查看 Rider 底部工具窗 **Rider Debugger Bridge**，状态显示为 `Bridge Running`（默认地址 `http://127.0.0.1:29202`）即表示插件启动成功。
 
 ### 2. 全局挂载 `rider-dbg` CLI
 

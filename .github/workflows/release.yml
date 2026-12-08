@@ -1,172 +1,267 @@
-# GitHub Actions Workflow created for handling the release process based on the draft release prepared with the Build workflow.
-# Running the publishPlugin task requires all the following secrets to be provided: PUBLISH_TOKEN, PRIVATE_KEY, PRIVATE_KEY_PASSWORD, CERTIFICATE_CHAIN.
-# See https://plugins.jetbrains.com/docs/intellij/plugin-signing.html for more information.
-
 name: Release
-on:
-  release:
-    types: [prereleased, released]
 
-# One release pipeline per tag; a re-run of the same tag queues instead of racing,
-# and releases for different tags never share the changelog branch concurrently.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (defaults to v<pluginVersion>)'
+        required: false
+        default: ''
+
 concurrency:
-  group: release-${{ github.event.release.tag_name }}
+  group: release
   cancel-in-progress: false
 
-# Least privilege: no default token scopes; the job declares exactly what it needs.
 permissions: {}
 
 jobs:
-
-  # Prepare and publish the plugin to JetBrains Marketplace repository
   release:
-    name: Publish Plugin
+    name: Build, Release & Generate Pages
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     steps:
-
-      # Free GitHub Actions Environment Disk Space
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
         with:
           tool-cache: false
           large-packages: false
 
-      # Check out the current repository
       - name: Fetch Sources
         uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          node-version: 20
 
-      # The Marketplace channel is derived from the SemVer pre-release label, not from the
-      # GitHub pre-release flag. A stable version published from a GitHub pre-release would
-      # silently ship to the STABLE 'default' channel — refuse it.
-      - name: Assert release channel matches the pre-release flag
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
-          IS_PRERELEASE: ${{ github.event.release.prerelease }}
-        run: |
-          case "$VERSION" in
-            *-*) HAS_LABEL=true ;;
-            *)   HAS_LABEL=false ;;
-          esac
-          if [ "$IS_PRERELEASE" = "true" ] && [ "$HAS_LABEL" = "false" ]; then
-            echo "::error::GitHub release '$VERSION' is marked as a pre-release, but its version has no SemVer pre-release label, so it would publish to the STABLE 'default' Marketplace channel. Either publish it as a full release, or re-tag with a pre-release label (e.g. '$VERSION-rc.1')."
-            exit 1
-          fi
-          if [ "$IS_PRERELEASE" = "false" ] && [ "$HAS_LABEL" = "true" ]; then
-            echo "::warning::GitHub release '$VERSION' is a full release but carries a SemVer pre-release label; it will publish to a non-default Marketplace channel."
-          fi
+      - name: Run CLI Tests
+        run: npm --prefix cli test
 
-      # Refuse to go anywhere near publishPlugin without the full signing + publishing secret set.
-      # Without this, signPlugin silently onlyIf-skips and the UNSIGNED zip ships, green.
-      - name: Assert signing and publishing secrets are present
-        env:
-          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
-        run: |
-          missing=""
-          for v in CERTIFICATE_CHAIN PRIVATE_KEY PRIVATE_KEY_PASSWORD PUBLISH_TOKEN; do
-            [ -n "${!v}" ] || missing="$missing $v"
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Refusing to publish - missing secrets:$missing"
-            exit 1
-          fi
-
-      # Set up the Java environment for the next steps
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
 
-      # Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: true
 
-      # Update the Unreleased section with the current release note
-      - name: Patch Changelog
-        if: ${{ github.event.release.body != '' }}
+      - name: Build & Test Plugin
+        run: ./gradlew buildPlugin test
+
+      - name: Prepare release metadata & checksums
+        id: meta
+        shell: bash
         env:
-          CHANGELOG: ${{ github.event.release.body }}
-        run: |
-          RELEASE_NOTE="./build/tmp/release_note.txt"
-          mkdir -p "$(dirname "$RELEASE_NOTE")"
-          echo "$CHANGELOG" > $RELEASE_NOTE
-
-          ./gradlew patchChangelog --release-note-file=$RELEASE_NOTE
-
-      # Produce the signed archive as its own blocking step BEFORE publishing, so a signing
-      # failure is attributed clearly and nothing reaches the Marketplace on a bad key. The
-      # signature is verified server-side by the Marketplace on upload; the local
-      # verifyPluginSignature task is intentionally not run — on this IntelliJ Platform plugin
-      # version its marketplace-zip-signer `verify` invocation rejects a self-signed certificate
-      # with an "Invalid argument" CLI error even when the signature is valid.
-      - name: Sign Plugin
-        env:
-          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-        run: ./gradlew signPlugin
-
-      # Publish the plugin to JetBrains Marketplace
-      - name: Publish Plugin
-        id: publish
-        env:
-          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
-          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-        run: ./gradlew publishPlugin
-
-      # Upload the signed archive — and only the signed archive — as a release asset.
-      # Guarded on the publish outcome so a failed publish never decorates the release,
-      # and --clobber makes a re-run idempotent.
-      - name: Upload Release Asset
-        if: ${{ always() && steps.publish.outcome == 'success' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{ github.event.release.tag_name }} ./build/distributions/*-signed.zip --clobber
-
-      # Create a pull request with the patched changelog. Guarded on the publish outcome, and
-      # skipped cleanly when patchChangelog was a no-op (nothing to commit).
-      - name: Create Pull Request
-        if: ${{ always() && steps.publish.outcome == 'success' && github.event.release.body != '' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import glob
+          import xml.etree.ElementTree as ET
 
-          if git diff --quiet -- CHANGELOG.md; then
-            echo "CHANGELOG.md unchanged - nothing to open a pull request for."
-            exit 0
+          props = {}
+          with open("gradle.properties", "r", encoding="utf-8") as f:
+              for raw in f:
+                  line = raw.strip()
+                  if not line or line.startswith("#") or "=" not in line:
+                      continue
+                  k, v = line.split("=", 1)
+                  props[k.strip()] = v.strip()
+
+          version = props["pluginVersion"]
+          plugin_name = props["pluginName"]
+          since_build = props["pluginSinceBuild"]
+
+          tree = ET.parse("src/main/resources/META-INF/plugin.xml")
+          plugin_id = tree.getroot().findtext("id").strip()
+
+          zips = sorted(glob.glob("build/distributions/rider-debugger-mcp-*.zip"))
+          if len(zips) != 1:
+              raise SystemExit(f"Expected 1 distribution zip, found {zips}")
+          zip_path = zips[0]
+          zip_name = os.path.basename(zip_path)
+
+          ref_type = os.environ.get("REF_TYPE", "")
+          ref_name = os.environ.get("REF_NAME", "")
+          input_tag = os.environ.get("INPUT_TAG", "").strip()
+          if ref_type == "tag" and ref_name:
+              tag = ref_name
+          elif input_tag:
+              tag = input_tag
+          else:
+              tag = f"v{version}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={tag}\n")
+              out.write(f"version={version}\n")
+              out.write(f"zip_name={zip_name}\n")
+              out.write(f"zip_path={zip_path}\n")
+              out.write(f"since_build={since_build}\n")
+              out.write(f"plugin_id={plugin_id}\n")
+              out.write(f"plugin_name={plugin_name}\n")
+          PY
+
+          ZIP_NAME="$(grep '^zip_name=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2-)"
+          (cd build/distributions && sha256sum "$ZIP_NAME" > SHA256SUMS.txt)
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+          ZIP_PATH: ${{ steps.meta.outputs.zip_path }}
+          SINCE_BUILD: ${{ steps.meta.outputs.since_build }}
+          REPO: ${{ github.repository }}
+          OWNER_LOWER: ${{ github.repository_owner }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import textwrap
+
+          tag = os.environ["TAG"]
+          version = os.environ["VERSION"]
+          zip_name = os.environ["ZIP_NAME"]
+          since_build = os.environ["SINCE_BUILD"]
+          repo = os.environ["REPO"]
+          owner_lc = os.environ["OWNER_LOWER"].lower()
+          repo_name = repo.split("/", 1)[1]
+          pages_url = f"https://{owner_lc}.github.io/{repo_name}/updatePlugins.xml"
+
+          notes = textwrap.dedent(f"""\
+          ## Rider Debugger Bridge {tag}
+
+          - **Plugin Version**: `{version}`
+          - **Compatibility**: JetBrains Rider `2025.2+` (`since-build: {since_build}`)
+
+          ### 方式 A：Rider 自定义插件源安装（推荐，支持自动更新）
+
+          在 Rider 中打开 `Settings > Plugins > ⚙️ > Manage Plugin Repositories...`，添加：
+
+          ```
+          {pages_url}
+          ```
+
+          然后在 Plugins Marketplace 页签搜索 **Rider Debugger Bridge** 安装即可。
+
+          ### 方式 B：离线包安装
+
+          下载附件 `{zip_name}`（或运行 `gh release download {tag} -R {repo} -p '*.zip'`），在 Rider 中通过 `Settings > Plugins > ⚙️ > Install Plugin from Disk...` 选择该 `.zip` 并重启 Rider。
+          """)
+          with open("/tmp/release-notes.md", "w", encoding="utf-8", newline="\n") as f:
+              f.write(notes)
+          PY
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_PATH" build/distributions/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --title "Rider Debugger Bridge $TAG" --notes-file /tmp/release-notes.md
+          else
+            gh release create "$TAG" "$ZIP_PATH" build/distributions/SHA256SUMS.txt \
+              --target "$SHA" \
+              --title "Rider Debugger Bridge $TAG" \
+              --notes-file /tmp/release-notes.md
           fi
 
-          VERSION="${{ github.event.release.tag_name }}"
-          BRANCH="changelog-update-$VERSION"
-          LABEL="release changelog"
+      - name: Generate GitHub Pages custom plugin repository
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+          SINCE_BUILD: ${{ steps.meta.outputs.since_build }}
+          PLUGIN_ID: ${{ steps.meta.outputs.plugin_id }}
+          PLUGIN_NAME: ${{ steps.meta.outputs.plugin_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          python3 - <<'PY'
+          import html
+          import os
+          import textwrap
+          from xml.sax.saxutils import escape
 
-          git config user.email "action@github.com"
-          git config user.name "GitHub Action"
+          repo = os.environ["REPO"]
+          tag = os.environ["TAG"]
+          version = os.environ["VERSION"]
+          zip_name = os.environ["ZIP_NAME"]
+          since_build = os.environ["SINCE_BUILD"]
+          plugin_id = os.environ["PLUGIN_ID"]
+          plugin_name = os.environ["PLUGIN_NAME"]
 
-          git checkout -b $BRANCH
-          git commit -am "Changelog update - $VERSION"
-          git push --set-upstream origin $BRANCH
+          download_url = f"https://github.com/{repo}/releases/download/{tag}/{zip_name}"
+          release_url = f"https://github.com/{repo}/releases/tag/{tag}"
 
-          gh label create "$LABEL" \
-            --description "Pull requests with release changelog update" \
-            --force \
-            || true
+          xml_content = textwrap.dedent(f'''\
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plugins>
+            <plugin id="{escape(plugin_id, {'"': '&quot;'})}"
+                    url="{escape(download_url, {'"': '&quot;'})}"
+                    version="{escape(version, {'"': '&quot;'})}">
+              <name>{escape(plugin_name)}</name>
+              <description><![CDATA[Rider Debugger Bridge exposes JetBrains Rider's XDebugger over a lightweight local HTTP bridge (http://127.0.0.1:29202) for the rider-dbg CLI.]]></description>
+              <idea-version since-build="{escape(since_build, {'"': '&quot;'})}"/>
+            </plugin>
+          </plugins>
+          ''')
+          with open("_site/updatePlugins.xml", "w", encoding="utf-8", newline="\n") as f:
+              f.write(xml_content)
 
-          gh pr create \
-            --title "Changelog update - \`$VERSION\`" \
-            --body "Current pull request contains patched \`CHANGELOG.md\` file for the \`$VERSION\` version." \
-            --label "$LABEL" \
-            --head $BRANCH
+          html_content = textwrap.dedent(f'''\
+          <!doctype html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="utf-8" />
+            <title>{html.escape(plugin_name)} - Custom Plugin Repository</title>
+            <style>
+              body {{ font-family: system-ui, sans-serif; max-width: 720px; margin: 3rem auto; padding: 0 1rem; line-height: 1.6; }}
+              code, pre {{ background: #f4f4f5; padding: 0.2rem 0.4rem; border-radius: 4px; }}
+            </style>
+          </head>
+          <body>
+            <h1>{html.escape(plugin_name)} ({html.escape(version)})</h1>
+            <p>JetBrains Rider 自定义插件仓库地址（添加到 <code>Settings &gt; Plugins &gt; ⚙️ &gt; Manage Plugin Repositories...</code>）：</p>
+            <p><a href="./updatePlugins.xml"><code>updatePlugins.xml</code></a></p>
+            <p>当前版本下载：<a href="{html.escape(download_url)}">{html.escape(zip_name)}</a>（<a href="{html.escape(release_url)}">Release {html.escape(tag)}</a>）</p>
+          </body>
+          </html>
+          ''')
+          with open("_site/index.html", "w", encoding="utf-8", newline="\n") as f:
+              f.write(html_content)
+          PY
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-pages:
+    name: Deploy Custom Plugin Repository
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

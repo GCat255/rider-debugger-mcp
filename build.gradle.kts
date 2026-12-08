@@ -103,6 +103,8 @@ dependencies {
 }
 
 intellijPlatform {
+    buildSearchableOptions = false
+
     pluginConfiguration {
         name = providers.gradleProperty("pluginName")
         version = providers.gradleProperty("pluginVersion")
@@ -206,9 +208,5 @@ tasks {
 
     check {
         dependsOn(named("verifyPluginProjectConfiguration"))
-    }
-
-    buildSearchableOptions {
-        enabled = false
     }
 }
