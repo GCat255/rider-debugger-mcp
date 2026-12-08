@@ -1,6 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.intellij.xdebugger.XDebugSession
 
 /**
@@ -14,8 +13,6 @@ class StepIntoTool : AbstractExecutionControlTool() {
         Steps into the function call on the current line, entering the function body.
         Use when you need to debug inside a function. If no function call exists on the current line, behaves like step_over.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.mutable("Step Into")
 
     override val action = "step_into"
     override val successMessage = "Stepped into"

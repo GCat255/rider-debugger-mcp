@@ -111,12 +111,6 @@ object EvaluateExpressionSafetyGuard {
 
         if (mode != EvaluateExpressionSafetyMode.READ_ONLY) return null
 
-        if (context?.sourcePosition?.file?.extension == "java") {
-            val javaViolation = runJavaAnalyzer(context.project, expression, context.sourcePosition, searchableExpression)
-            if (javaViolation != null) return javaViolation
-            return null
-        }
-
         return checkGenericReadOnly(searchableExpression, mode)
     }
 
@@ -221,25 +215,6 @@ object EvaluateExpressionSafetyGuard {
         }
 
         return null
-    }
-
-    private fun runJavaAnalyzer(
-        project: Project,
-        expression: String,
-        sourcePosition: XSourcePosition?,
-        searchableExpression: String
-    ): EvaluationSafetyViolation? {
-        return try {
-            val analyzerClass = Class.forName(
-                "com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.evaluation.JavaReadOnlyExpressionAnalyzer"
-            )
-            val analyzer = analyzerClass.getField("INSTANCE").get(null) as ReadOnlyExpressionAnalyzer
-            analyzer.check(project, expression, sourcePosition)
-        } catch (_: ReflectiveOperationException) {
-            checkGenericReadOnly(searchableExpression, EvaluateExpressionSafetyMode.READ_ONLY)
-        } catch (_: LinkageError) {
-            checkGenericReadOnly(searchableExpression, EvaluateExpressionSafetyMode.READ_ONLY)
-        }
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.variable
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.VariableInfo
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.VariablesResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.FrameVariablesCollector
@@ -9,7 +9,6 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.StackFrameUt
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.frame.XStackFrame
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -30,35 +29,6 @@ class GetVariablesTool : AbstractMcpTool() {
         Use to inspect local variables, parameters, and accessible fields. For complex objects, use evaluate_expression to see their contents.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.readOnly("Get Variables")
-
-    override val outputSchema: JsonObject = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {
-            putJsonObject("sessionId") { put("type", "string"); put("description", "Debug session ID") }
-            putJsonObject("frameIndex") { put("type", "integer"); put("description", "Stack frame index that variables were retrieved from") }
-            putJsonObject("variables") {
-                put("type", "array")
-                putJsonObject("items") {
-                    put("type", "object")
-                    putJsonObject("properties") {
-                        putJsonObject("name") { put("type", "string"); put("description", "Variable name") }
-                        putJsonObject("value") { put("type", "string"); put("description", "String representation of the value") }
-                        putJsonObject("type") { put("type", "string"); put("description", "Variable type name") }
-                        putJsonObject("hasChildren") { put("type", "boolean"); put("description", "True if this variable has child properties") }
-                    }
-                    put("required", buildJsonArray { add(JsonPrimitive("name")); add(JsonPrimitive("value")); add(JsonPrimitive("type")); add(JsonPrimitive("hasChildren")) })
-                }
-                put("description", "List of variables visible in the stack frame")
-            }
-            putJsonObject("scope") {
-                putJsonArray("type") { add(JsonPrimitive("string")); add(JsonPrimitive("null")) }
-                put("description", "Scope filter that produced this list, if one was requested")
-            }
-        }
-        put("required", buildJsonArray { add(JsonPrimitive("sessionId")); add(JsonPrimitive("frameIndex")); add(JsonPrimitive("variables")) })
-    }
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -72,7 +42,7 @@ class GetVariablesTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val frameIndex = ToolArguments.optionalInt(arguments, "frame_index", default = 0, min = 0)
 

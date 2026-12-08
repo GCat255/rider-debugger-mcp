@@ -1,8 +1,8 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.variable
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettings
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.evaluation.EvaluateExpressionSafetyGuard
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.SetVariableResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.EvaluatorUtils
@@ -13,7 +13,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.evaluation.XDebuggerEvaluator
 import com.intellij.xdebugger.frame.XStackFrame
 import com.intellij.xdebugger.frame.XValue
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -32,8 +31,6 @@ class SetVariableTool : AbstractMcpTool() {
         **Language limitations:** Native debuggers (LLDB/GDB) used for Rust, C++, and Go have limited support for modifying complex types like strings, collections, or heap-allocated values. Works best in languages with full debug support (Java, Kotlin, Python, JavaScript).
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.mutable("Set Variable", destructive = true)
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -51,7 +48,7 @@ class SetVariableTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val variableName = ToolArguments.requireString(arguments, "variable_name")
         val newValue = ToolArguments.requireString(arguments, "new_value")

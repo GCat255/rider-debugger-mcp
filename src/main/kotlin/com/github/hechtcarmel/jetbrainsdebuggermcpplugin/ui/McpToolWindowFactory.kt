@@ -6,10 +6,8 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettingsCon
 import com.intellij.icons.AllIcons
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.DefaultActionGroup
-import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
@@ -28,7 +26,6 @@ import java.awt.Font
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.Icon
-import javax.swing.JButton
 import javax.swing.JPanel
 
 class McpToolWindowFactory : ToolWindowFactory, DumbAware {
@@ -38,8 +35,6 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
         const val COPY_SERVER_URL_ACTION_ID = "DebuggerMcpServer.CopyServerUrl"
         const val CLEAR_HISTORY_ACTION_ID = "DebuggerMcpServer.ClearHistory"
         const val EXPORT_HISTORY_ACTION_ID = "DebuggerMcpServer.ExportHistory"
-        const val COPY_CLIENT_CONFIG_ACTION_ID = "DebuggerMcpServer.CopyClientConfig"
-        const val INSTALL_SKILL_ACTION_ID = "DebuggerMcpServer.InstallSkill"
 
         /** Actions are registered in plugin.xml; fetching by id keeps a single instance the
          *  keymap, Find Action and this tool window all agree on. */
@@ -72,24 +67,7 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
         // Settings link with label "Settings"
         val settingsPanel = createSettingsPanel(project)
 
-        // Create prominent "Install on Coding Agents" button with text
-        val installAction = action(COPY_CLIENT_CONFIG_ACTION_ID)
-        val installButton = JButton("Install on Coding Agents").apply {
-            icon = McpIcons.ToolWindow
-            toolTipText = "Copy MCP client configuration to clipboard"
-            isFocusable = false
-            addActionListener { e -> fireToolbarAction(installAction, e.source as Component) }
-        }
-
-        val skillAction = action(INSTALL_SKILL_ACTION_ID)
-        val skillButton = JButton("Get Companion Skill").apply {
-            icon = AllIcons.Actions.Download
-            toolTipText = "Install or export the companion skill for AI coding agents"
-            isFocusable = false
-            addActionListener { e -> fireToolbarAction(skillAction, e.source as Component) }
-        }
-
-        // Right panel with external links + install button
+        // Right panel with repository link
         val rightPanel = JBPanel<JBPanel<*>>(FlowLayout(FlowLayout.RIGHT, 4, 0)).apply {
             border = JBUI.Borders.empty(2, 4)
             add(createExternalLink(
@@ -98,15 +76,6 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
                 "Open repository on GitHub",
                 "https://github.com/GCat255/rider-debugger-mcp"
             ))
-            add(createExternalLink(
-                McpIcons.IndexMcp,
-                "Try IDE Index MCP Server",
-                "Install the companion IDE Index MCP Server plugin",
-                "https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server"
-            ))
-            add(createToolbarSeparator())
-            add(skillButton)
-            add(installButton)
         }
 
         // Left panel: toolbar + settings link inline
@@ -145,18 +114,6 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
     override fun shouldBeAvailable(project: Project): Boolean = true
 
     /**
-     * Fires a registered action from a plain Swing button.
-     *
-     * `AnAction.actionPerformed` is `@ApiStatus.OverrideOnly` — it must not be invoked directly.
-     * `ActionUtil.invokeAction` is the sanctioned entry point: it builds the data context from the
-     * source component (so the action still sees the project) and runs the action through the
-     * platform's own dispatch. This also avoids the deprecated `AnActionEvent.createFromAnAction`.
-     */
-    private fun fireToolbarAction(action: AnAction, source: Component) {
-        ActionUtil.invokeAction(action, source, ActionPlaces.TOOLWINDOW_CONTENT, null, null)
-    }
-
-    /**
      * Creates a settings panel with an icon and descriptive text.
      */
     private fun createSettingsPanel(project: Project): JPanel {
@@ -166,7 +123,7 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
             // Settings icon
             val settingsIcon = JBLabel(AllIcons.General.Settings).apply {
                 cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-                toolTipText = "Open MCP Server settings"
+                toolTipText = "Open Debugger Bridge settings"
             }
 
             // Label text - always use HTML to prevent layout shift on hover
@@ -175,7 +132,7 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
                 font = font.deriveFont(Font.PLAIN, 11f)
                 foreground = JBColor.BLUE
                 cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-                toolTipText = "Open MCP Server settings"
+                toolTipText = "Open Debugger Bridge settings"
             }
 
             // Click handler for both icon and label
@@ -196,15 +153,6 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
 
             add(settingsIcon)
             add(settingsLabel)
-        }
-    }
-
-    private fun createToolbarSeparator(): JPanel {
-        return JBPanel<JBPanel<*>>(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
-            border = JBUI.Borders.empty(2, 4)
-            add(JBLabel("|").apply {
-                foreground = JBColor.GRAY
-            })
         }
     }
 

@@ -1,11 +1,11 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.ExecutionControlResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.XDebugSession
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -61,7 +61,7 @@ abstract class AbstractExecutionControlTool : AbstractMcpTool() {
     /** The one debugger call this tool exists for. Invoked on the EDT. */
     protected abstract fun performAction(session: XDebugSession)
 
-    final override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    final override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val session = requireSession(project, sessionId)
 

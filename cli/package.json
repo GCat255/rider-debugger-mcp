@@ -1,0 +1,16 @@
+{
+  "name": "rider-debugger-cli",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI client for Rider Debugger Bridge HTTP API",
+  "type": "module",
+  "bin": {
+    "rider-dbg": "./bin/rider-dbg.mjs"
+  },
+  "scripts": {
+    "test": "node test/cli.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

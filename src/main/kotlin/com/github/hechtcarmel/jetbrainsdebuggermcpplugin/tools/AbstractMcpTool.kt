@@ -5,9 +5,6 @@ import com.intellij.openapi.application.EDT
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.XDebugSession
 import com.intellij.xdebugger.XDebuggerManager
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.TextContent
-import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -48,14 +45,6 @@ import kotlinx.serialization.json.put
  * @see doExecute
  */
 abstract class AbstractMcpTool : McpTool {
-
-    /**
-     * Default annotations for tools. Subclasses should override this
-     * with appropriate values based on the tool's behavior.
-     *
-     * Default is read-only and idempotent as a safe default.
-     */
-    override val annotations: ToolAnnotations = ToolAnnotationPresets.readOnly("Tool")
 
     /**
      * JSON serializer configured for tool results.
@@ -165,9 +154,9 @@ abstract class AbstractMcpTool : McpTool {
      *
      * @param project The IntelliJ project context
      * @param arguments The tool arguments as a JSON object
-     * @return A [CallToolResult] containing the operation result or error
+     * @return A [ToolResult] containing the operation result or error
      */
-    final override suspend fun execute(project: Project, arguments: JsonObject): CallToolResult {
+    final override suspend fun execute(project: Project, arguments: JsonObject): ToolResult {
         return try {
             doExecute(project, arguments)
         } catch (e: ToolExecutionError) {
@@ -180,9 +169,9 @@ abstract class AbstractMcpTool : McpTool {
      *
      * @param project The IntelliJ project context
      * @param arguments The tool arguments as a JSON object matching [inputSchema]
-     * @return A [CallToolResult] containing the operation result or error
+     * @return A [ToolResult] containing the operation result or error
      */
-    protected abstract suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult
+    protected abstract suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult
 
     // ========== Debugger Access Helpers ==========
 
@@ -339,54 +328,26 @@ abstract class AbstractMcpTool : McpTool {
     /**
      * Creates a successful result with a text message.
      *
-     * `isError` is passed explicitly rather than left to default. [CallToolResult.isError] is
+     * `isError` is passed explicitly rather than left to default. [ToolResult.isError] is
      * `Boolean?` and the SDK serializer omits nulls, so an implicit default would drop the key
      * from the wire entirely — a silent break for every client that branches on it.
      * Pinned by `McpSdkAssumptionsTest`.
      *
      * @param text The success message
-     * @return A [CallToolResult] with `isError = false`
+     * @return A [ToolResult] with `isError = false`
      */
-    protected fun createSuccessResult(text: String): CallToolResult {
-        return CallToolResult(
-            content = listOf(TextContent(text)),
-            isError = false
-        )
+    protected fun createSuccessResult(text: String): ToolResult {
+        return ToolResult(text = text, isError = false)
     }
 
-    /**
-     * Creates an error result with a message.
-     *
-     * Tool failures are reported as a *successful* MCP result carrying `isError = true`, never as a
-     * JSON-RPC error — the message is the only failure signal a model can read and act on.
-     *
-     * @param message The error message
-     * @return A [CallToolResult] with `isError = true`
-     */
-    protected fun createErrorResult(message: String): CallToolResult {
-        return CallToolResult(
-            content = listOf(TextContent(message)),
-            isError = true
-        )
+    protected fun createErrorResult(message: String): ToolResult {
+        return ToolResult(text = message, isError = true)
     }
 
-    /**
-     * Creates a successful result with JSON-serialized data.
-     *
-     * When the data serializes to a JSON object it is also included as `structuredContent`, which
-     * is what MCP clients validate against a declared `outputSchema`.
-     *
-     * @param data The data to serialize (must be @Serializable)
-     * @return A [CallToolResult] with JSON content, optional structuredContent, and `isError = false`
-     */
-    protected inline fun <reified T> createJsonResult(data: T): CallToolResult {
+    protected inline fun <reified T> createJsonResult(data: T): ToolResult {
         val jsonText = json.encodeToString(data)
         val jsonElement = json.parseToJsonElement(jsonText)
         val structuredContent = jsonElement as? JsonObject
-        return CallToolResult(
-            content = listOf(TextContent(jsonText)),
-            isError = false,
-            structuredContent = structuredContent
-        )
+        return ToolResult(text = jsonText, isError = false, data = structuredContent)
     }
 }

@@ -1,7 +1,7 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.DebugSessionInfo
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.execution.ProgramRunnerUtil
@@ -9,7 +9,6 @@ import com.intellij.execution.RunManager
 import com.intellij.execution.executors.DefaultDebugExecutor
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.project.Project
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -35,8 +34,6 @@ class StartDebugSessionTool : AbstractMcpTool() {
         Use this to begin debugging. Call list_run_configurations first to discover available configurations.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.mutable("Start Debug Session")
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -50,7 +47,7 @@ class StartDebugSessionTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val configName = ToolArguments.requireString(arguments, "configuration_name")
 
         val runManager = RunManager.getInstance(project)

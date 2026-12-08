@@ -1,8 +1,8 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettings
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.evaluation.EvaluateExpressionSafetyGuard
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.SetBreakpointResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.LogMessagePart
@@ -24,7 +24,6 @@ import com.intellij.xdebugger.breakpoints.XBreakpointProperties
 import com.intellij.xdebugger.breakpoints.XLineBreakpoint
 import com.intellij.xdebugger.breakpoints.XLineBreakpointType
 import com.intellij.xdebugger.evaluation.EvaluationMode
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,8 +45,6 @@ class SetBreakpointTool : AbstractMcpTool() {
         Sets a breakpoint at a specific file and line number, optionally with conditions or logging.
         Use to pause execution at specific code locations. Execution will stop when the breakpoint is hit (unless using log-only mode with suspend_policy='none').
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.idempotentMutable("Set Breakpoint")
 
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
@@ -78,7 +75,7 @@ class SetBreakpointTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val filePath = ToolArguments.requireString(arguments, "file_path")
         val line = ToolArguments.requireInt(arguments, "line", min = 1)
         val condition = ToolArguments.optionalString(arguments, "condition")
@@ -188,7 +185,7 @@ class SetBreakpointTool : AbstractMcpTool() {
         lineIndex: Int,
         condition: String?,
         logMessage: String?
-    ): CallToolResult? {
+    ): ToolResult? {
         if (condition == null && logMessage == null) return null
 
         val settings = McpSettings.getInstance()

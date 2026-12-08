@@ -1,138 +1,38 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
     <id>com.github.gcat255.riderdebuggermcp</id>
-    <name>Rider Debugger MCP</name>
+    <name>Rider Debugger Bridge</name>
     <vendor email="3167974758@qq.com" url="https://github.com/GCat255">GCat255</vendor>
     <description><![CDATA[
-<p><b>Give AI agents full debugger control</b> through the
-<a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a>.
-Set breakpoints, step through code, inspect variables, and evaluate expressions—all driven by your AI coding assistant.</p>
-
+<p><b>Expose JetBrains Rider / IDE XDebugger control over a lightweight local HTTP Bridge</b> for the <code>rider-dbg</code> CLI tool.</p>
 <p>Forked from <a href="https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin">hechtcarmel/jetbrains-debugger-mcp-plugin</a> by Carmel Hecht (MIT License).</p>
-
-<h3>Debug Session Management</h3>
-<ul>
-    <li><b>Start/Stop Debug Sessions</b> - Launch any run configuration in debug mode</li>
-    <li><b>Android Process Attachment</b> - Discover and attach to running Android apps (optional Android plugin)</li>
-    <li><b>Session Status</b> - Get comprehensive debug state in a single call including variables, stack trace, and source context</li>
-    <li><b>Multi-Session Support</b> - Manage multiple concurrent debug sessions</li>
-</ul>
-
-<h3>Breakpoint Management</h3>
-<ul>
-    <li><b>Line Breakpoints</b> - Set, remove, and list breakpoints at any location</li>
-    <li><b>Conditional Breakpoints</b> - Add conditions that must be true to pause execution</li>
-    <li><b>Tracepoints</b> - Log messages without pausing execution</li>
-    <li><b>Console Output</b> - Read logpoint results and retained console text with bounded pagination</li>
-</ul>
-
-<h3>Execution Control</h3>
-<ul>
-    <li><b>Step Over/Into/Out</b> - Navigate through code line by line</li>
-    <li><b>Resume & Pause</b> - Control execution flow</li>
-    <li><b>Run to Line</b> - Continue execution until a specific line</li>
-    <li><b>Jump to Line</b> - Move the execution point without running the code in between (Python/pydevd)</li>
-</ul>
-
-<h3>Variable Inspection</h3>
-<ul>
-    <li><b>View Variables</b> - Inspect local variables, arguments, and object fields</li>
-    <li><b>Expand Objects</b> - Drill into complex data structures</li>
-    <li><b>Modify Values</b> - Change variable values during debugging</li>
-</ul>
-
-<h3>Expression Evaluation</h3>
-<ul>
-    <li><b>Evaluate Expressions</b> - Run arbitrary expressions in the current context</li>
-    <li><b>Code Fragments</b> - Execute multi-line code snippets</li>
-    <li><b>Side Effect Control</b> - Choose whether to allow state modifications</li>
-</ul>
-
-<h3>Stack & Thread Navigation</h3>
-<ul>
-    <li><b>Stack Traces</b> - View the complete call stack with source locations</li>
-    <li><b>Frame Selection</b> - Switch context to any stack frame</li>
-    <li><b>Thread Listing</b> - See all threads and their states</li>
-</ul>
-
-<h3>Companion Skill</h3>
-<ul>
-    <li><b>AI Debugging Guidance</b> - Bundled companion skill teaches AI agents optimal debugger tool usage</li>
-    <li><b>One-Click Install</b> - Install to your project's .claude/skills/ or export as .skill/.zip</li>
-</ul>
-
-<h3>Why This Plugin?</h3>
-<ul>
-    <li><b>AI-Driven Debugging</b> - Let your AI assistant debug code autonomously</li>
-    <li><b>Rich Context</b> - Single-call status provides variables, stack, and source context</li>
-    <li><b>Multi-IDE Support</b> - CI-verified on IntelliJ IDEA, PyCharm, WebStorm and GoLand; community-tested on RustRover, Android Studio, PhpStorm</li>
-    <li><b>Configurable Server</b> - IDE-specific ports with customizable host binding</li>
-    <li><b>Standards-based</b> - Official MCP Kotlin SDK; Streamable HTTP primary, legacy SSE fallback, protocol version negotiated per client</li>
-</ul>
-
-<h3>Supported AI Assistants</h3>
-<ul>
-    <li>Claude Code (CLI)</li>
-    <li>Codex CLI</li>
-    <li>Gemini CLI</li>
-    <li>Cursor</li>
-    <li>Windsurf</li>
-    <li>VS Code with MCP extension</li>
-    <li>Any MCP-compatible client</li>
-</ul>
-
-<h3>Quick Start</h3>
-<ol>
-    <li>Install plugin and restart IDE</li>
-    <li>Open <b>Rider Debugger MCP</b> tool window (bottom panel)</li>
-    <li>Click <b>"Install on Coding Agents"</b> to configure your AI assistant</li>
-    <li>Optionally click <b>"Get Companion Skill"</b> to install enhanced debugging guidance</li>
-    <li>Ask your AI to set breakpoints and start debugging!</li>
-</ol>
-
-<h3>Example Workflow</h3>
-<p>Just tell your AI: <i>"Debug the calculateTotal function—set a breakpoint at line 42, run the tests in debug mode, and show me the variable values when it pauses."</i></p>
-
-<p>See the <a href="https://github.com/GCat255/rider-debugger-mcp">GitHub repository</a>
-for detailed documentation and examples.</p>
+<p>See the <a href="https://github.com/GCat255/rider-debugger-mcp">GitHub repository</a> for CLI usage and build instructions.</p>
 ]]>    </description>
 
     <!-- Required platform dependency -->
     <depends>com.intellij.modules.platform</depends>
     <!-- Required for XDebugger API -->
     <depends>com.intellij.modules.xdebugger</depends>
-    <!-- Optional Java debugger support -->
-    <depends optional="true" config-file="java-debugger.xml">com.intellij.java</depends>
-    <depends optional="true" config-file="com.github.hechtcarmel.jetbrainsdebuggermcpplugin-android-debugger.xml">org.jetbrains.android</depends>
 
-    <extensionPoints>
-        <extensionPoint name="androidAttachBackend"
-                        interface="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.AndroidAttachBackend"
-                        dynamic="true"/>
-    </extensionPoints>
-
-    <!-- Services (McpServerService, McpSettings, CommandHistoryService) are registered solely
-         via the @Service annotation (light services); registering them here too would make the
-         annotation inert because the XML registration wins. -->
     <extensions defaultExtensionNs="com.intellij">
         <!-- Settings configurable UI -->
         <applicationConfigurable
             parentId="tools"
             instance="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettingsConfigurable"
             id="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettingsConfigurable"
-            displayName="Rider Debugger MCP"/>
+            displayName="Rider Debugger Bridge"/>
 
         <!-- Startup Activity -->
         <postStartupActivity implementation="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.startup.McpServerStartupActivity"/>
 
-        <!-- Tool window for debugger MCP server -->
-        <toolWindow id="Rider Debugger MCP"
+        <!-- Tool window for debugger HTTP bridge -->
+        <toolWindow id="Rider Debugger Bridge"
                     anchor="bottom"
                     icon="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.icons.McpIcons.ToolWindow"
                     factoryClass="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.ui.McpToolWindowFactory"/>
 
         <!-- Notification group for plugin messages -->
-        <notificationGroup id="Rider Debugger MCP" displayType="BALLOON"/>
+        <notificationGroup id="Rider Debugger Bridge" displayType="BALLOON"/>
     </extensions>
 
     <projectListeners>
@@ -143,27 +43,18 @@ for detailed documentation and examples.</p>
     </projectListeners>
 
     <actions>
-        <group id="DebuggerMcpServer.Actions" text="Rider Debugger MCP" popup="true">
+        <group id="DebuggerMcpServer.Actions" text="Rider Debugger Bridge" popup="true">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
-            <action id="DebuggerMcpServer.InstallSkill"
-                    class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.InstallSkillAction"
-                    text="Get Companion Skill"
-                    description="Install or export the companion skill for AI coding agents"/>
-            <action id="DebuggerMcpServer.CopyClientConfig"
-                    class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.CopyClientConfigAction"
-                    text="Install on Coding Agents"
-                    description="Install MCP server on coding agents or copy configuration"/>
         </group>
-        <!-- Tool window toolbar actions: registered so they are visible to Find Action, the
-             keymap and ActionManager; the factory fetches them by id instead of new-ing them. -->
+        <!-- Tool window toolbar actions -->
         <action id="DebuggerMcpServer.Refresh"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.RefreshAction"
                 text="Refresh"
-                description="Refresh server status and history"/>
+                description="Refresh bridge status and history"/>
         <action id="DebuggerMcpServer.CopyServerUrl"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.CopyServerUrlAction"
                 text="Copy URL"
-                description="Copy the MCP server URL to clipboard"/>
+                description="Copy the debugger HTTP bridge URL to clipboard"/>
         <action id="DebuggerMcpServer.ClearHistory"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.ClearHistoryAction"
                 text="Clear History"

@@ -1,7 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools
 
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import com.intellij.openapi.project.Project
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -90,15 +88,15 @@ class ToolRegistryTest {
     }
 
     @Test
-    fun `tools map to SDK definitions`() {
+    fun `tools expose schema and metadata`() {
         registry.register(createMockTool("def_tool", "Definition description"))
 
-        val definitions = registry.getAllTools().map { it.toSdkTool() }
+        val tools = registry.getAllTools()
 
-        assertEquals(1, definitions.size)
-        assertEquals("def_tool", definitions[0].name)
-        assertEquals("Definition description", definitions[0].description)
-        assertNotNull(definitions[0].inputSchema)
+        assertEquals(1, tools.size)
+        assertEquals("def_tool", tools[0].name)
+        assertEquals("Definition description", tools[0].description)
+        assertNotNull(tools[0].inputSchema)
     }
 
     @Test
@@ -133,30 +131,17 @@ class ToolRegistryTest {
     fun `tool definitions have required schema properties`() {
         registry.register(createMockTool("schema_test", "Test schema"))
 
-        val schema = registry.getAllTools().single().toSdkTool().inputSchema
+        val schema = registry.getAllTools().single().inputSchema
 
-        assertEquals("object", schema.type)
-        assertNotNull(schema.properties)
+        assertEquals("object", schema["type"]?.toString()?.trim('"'))
+        assertNotNull(schema["properties"])
     }
 
     @Test
-    fun `mapped SDK definitions include annotations`() {
-        val tool = createMockToolWithAnnotations("annotated_tool", "Tool with annotations", ToolAnnotationPresets.readOnly("Test"))
-        registry.register(tool)
-
-        val definitions = registry.getAllTools().map { it.toSdkTool() }
-        val definition = definitions.find { it.name == "annotated_tool" }
-
-        assertNotNull(definition?.annotations)
-        assertEquals("Test", definition?.annotations?.title)
-        assertEquals(true, definition?.annotations?.readOnlyHint)
-    }
-
-    @Test
-    fun `registerBuiltInTools registers exactly 30 tools`() {
+    fun `registerBuiltInTools registers exactly 27 tools`() {
         registry.registerBuiltInTools()
 
-        assertEquals(30, registry.getToolCount())
+        assertEquals(27, registry.getToolCount())
     }
 
     @Test
@@ -170,9 +155,7 @@ class ToolRegistryTest {
         assertNotNull(registry.getTool("get_run_console_output"))
         assertNotNull(registry.getTool("stop_run_session"))
 
-        // Debug Session Tools (7)
-        assertNotNull(registry.getTool("list_android_processes"))
-        assertNotNull(registry.getTool("attach_android_debugger"))
+        // Debug Session Tools (5)
         assertNotNull(registry.getTool("list_debug_sessions"))
         assertNotNull(registry.getTool("start_debug_session"))
         assertNotNull(registry.getTool("stop_debug_session"))
@@ -184,14 +167,13 @@ class ToolRegistryTest {
         assertNotNull(registry.getTool("set_breakpoint"))
         assertNotNull(registry.getTool("remove_breakpoint"))
 
-        // Execution Control Tools (8)
+        // Execution Control Tools (7)
         assertNotNull(registry.getTool("resume_execution"))
         assertNotNull(registry.getTool("pause_execution"))
         assertNotNull(registry.getTool("step_over"))
         assertNotNull(registry.getTool("step_into"))
         assertNotNull(registry.getTool("step_out"))
         assertNotNull(registry.getTool("run_to_line"))
-        assertNotNull(registry.getTool("jump_to_line"))
         assertNotNull(registry.getTool("wait_for_pause"))
 
         // Stack Frame Tools (3)
@@ -247,10 +229,6 @@ class ToolRegistryTest {
     }
 
     private fun createMockTool(name: String, description: String): McpTool {
-        return createMockToolWithAnnotations(name, description, ToolAnnotationPresets.readOnly(name))
-    }
-
-    private fun createMockToolWithAnnotations(name: String, description: String, toolAnnotations: ToolAnnotations): McpTool {
         return object : McpTool {
             override val name: String = name
             override val description: String = description
@@ -258,10 +236,9 @@ class ToolRegistryTest {
                 put("type", "object")
                 putJsonObject("properties") {}
             }
-            override val annotations: ToolAnnotations = toolAnnotations
 
-            override suspend fun execute(project: Project, arguments: JsonObject): CallToolResult {
-                return CallToolResult(content = emptyList(), isError = false)
+            override suspend fun execute(project: Project, arguments: JsonObject): ToolResult {
+                return ToolResult(text = "ok", isError = false)
             }
         }
     }

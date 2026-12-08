@@ -1,12 +1,10 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.putSessionStatusProperties
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.SessionStatusCollector
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.project.Project
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -29,19 +27,6 @@ class GetDebugSessionStatusTool : AbstractMcpTool() {
         This is the primary tool for understanding where execution stopped and why. Use after any execution control operation (resume, step, pause) to see the result.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.readOnly("Get Debug Status")
-
-    override val outputSchema: JsonObject = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {
-            putJsonObject("sessionId") { put("type", "string"); put("description", "Unique identifier for the debug session") }
-            putJsonObject("name") { put("type", "string"); put("description", "Display name of the debug session") }
-            putJsonObject("state") { put("type", "string"); put("description", "Current state: 'running', 'paused', or 'stopped'") }
-            putSessionStatusProperties()
-        }
-        put("required", buildJsonArray { add(JsonPrimitive("sessionId")); add(JsonPrimitive("name")); add(JsonPrimitive("state")) })
-    }
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -58,7 +43,7 @@ class GetDebugSessionStatusTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val includeVariables = ToolArguments.optionalBoolean(arguments, "include_variables", default = true)
         val includeSourceContext = ToolArguments.optionalBoolean(arguments, "include_source_context", default = true)

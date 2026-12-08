@@ -1,13 +1,12 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.ExecutionControlResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.VirtualFileResolver
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.XDebuggerUtil
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,8 +23,6 @@ class RunToLineTool : AbstractMcpTool() {
         Continues execution until reaching a specific line in a file.
         Use as a shortcut instead of setting a temporary breakpoint. Execution may stop earlier if another breakpoint is hit.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.mutable("Run to Line")
 
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
@@ -44,7 +41,7 @@ class RunToLineTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val filePath = ToolArguments.requireString(arguments, "file_path")
         val line = ToolArguments.requireInt(arguments, "line", min = 1)

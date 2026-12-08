@@ -1,6 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings
 
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.server.McpServerService
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import java.awt.Component
 import java.awt.Container
@@ -12,16 +11,14 @@ class ExposedToolsConfigurableTest : BasePlatformTestCase() {
         val original = settings.disabledTools
         val configurable = McpSettingsConfigurable()
         try {
-            val service = McpServerService.getInstance()
             val seeded = setOf("future_tool")
-            service.updateExposedTools(original, seeded)
             settings.disabledTools = seeded
             val root = configurable.createComponent()
             configurable.reset()
             val table = tables(root).single { table ->
-                (0 until table.rowCount).any { table.getValueAt(it, 1) == "jump_to_line" }
+                (0 until table.rowCount).any { table.getValueAt(it, 1) == "evaluate_expression" }
             }
-            val row = (0 until table.rowCount).single { table.getValueAt(it, 1) == "jump_to_line" }
+            val row = (0 until table.rowCount).single { table.getValueAt(it, 1) == "evaluate_expression" }
             assertFalse(configurable.isModified())
             table.setValueAt(false, row, 0)
             assertTrue(configurable.isModified())
@@ -31,15 +28,13 @@ class ExposedToolsConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified())
             table.setValueAt(false, row, 0)
             configurable.apply()
-            assertEquals(setOf("future_tool", "jump_to_line"), settings.disabledTools)
+            assertEquals(setOf("future_tool", "evaluate_expression"), settings.disabledTools)
             assertFalse(configurable.isModified())
             table.setValueAt(true, row, 0)
             configurable.reset() // Cancel discards the un-applied edit.
             assertEquals(false, table.getValueAt(row, 0))
-            assertEquals(setOf("future_tool", "jump_to_line"), settings.disabledTools)
+            assertEquals(setOf("future_tool", "evaluate_expression"), settings.disabledTools)
         } finally {
-            val current = settings.disabledTools
-            McpServerService.getInstance().updateExposedTools(current, original)
             settings.disabledTools = original
             configurable.disposeUIResources()
         }

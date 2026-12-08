@@ -1,13 +1,12 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolExecutionError
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.ConsoleOutputResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ConsoleOutputReader
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.project.Project
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,8 +25,6 @@ class GetConsoleOutputTool : AbstractMcpTool() {
         hasDeferredOutput means the IDE still has text waiting to render; read again later for that text. Reading does not unpause console output. Language consoles use output history, never the unsubmitted input editor; duplex consoles use their primary console. Consoles without an accessible text history return an error. Only debug sessions are supported, not plain Run configurations or terminals.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.readOnly("Get Console Output")
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -43,26 +40,7 @@ class GetConsoleOutputTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override val outputSchema: JsonObject = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {
-            put("sessionId", stringProperty("Debug session ID."))
-            put("output", stringProperty("Retained console text in its original order, including line separators."))
-            put("totalLines", integerProperty("Number of retained lines; a trailing newline does not add an empty line."))
-            put("startLine", integerProperty("First returned line, 1-based; 0 when no text is returned. It may be partial when truncated."))
-            put("endLine", integerProperty("Last returned line, 1-based; 0 when no text is returned."))
-            put("hasMore", booleanProperty("More text exists before this page, including a truncated line prefix."))
-            put("truncated", booleanProperty("The character limit removed a prefix of the selected page."))
-            put("hasDeferredOutput", booleanProperty("The console has additional output waiting to render."))
-            put("outputPaused", booleanProperty("The console's output rendering is paused by the IDE/user."))
-        }
-        put("required", buildJsonArray {
-            listOf("sessionId", "output", "totalLines", "startLine", "endLine", "hasMore", "truncated", "hasDeferredOutput", "outputPaused")
-                .forEach { add(JsonPrimitive(it)) }
-        })
-    }
-
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val lines = ToolArguments.optionalInt(arguments, "lines", default = 100, min = 1, max = 1000)
         val offset = ToolArguments.optionalInt(arguments, "offset", default = 0, min = 0)

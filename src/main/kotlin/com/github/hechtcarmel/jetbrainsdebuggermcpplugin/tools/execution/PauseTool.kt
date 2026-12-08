@@ -1,6 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.intellij.xdebugger.XDebugSession
 
 /**
@@ -14,8 +13,6 @@ class PauseTool : AbstractExecutionControlTool() {
         Pauses a running debug session at its current execution point.
         Use when you need to inspect state during execution. After pausing, use get_debug_session_status to see the current location.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.idempotentMutable("Pause Execution")
 
     override val action = "pause"
     override val successMessage = "Execution paused"

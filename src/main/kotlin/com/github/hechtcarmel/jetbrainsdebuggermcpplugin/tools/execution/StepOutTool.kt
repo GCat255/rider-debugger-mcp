@@ -1,6 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.intellij.xdebugger.XDebugSession
 
 class StepOutTool : AbstractExecutionControlTool() {
@@ -11,8 +10,6 @@ class StepOutTool : AbstractExecutionControlTool() {
         Continues execution until the current function returns, then pauses at the caller.
         Use to exit a function you've stepped into without stepping through every remaining line.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.mutable("Step Out")
 
     override val action = "step_out"
     override val successMessage = "Stepping out of current method"

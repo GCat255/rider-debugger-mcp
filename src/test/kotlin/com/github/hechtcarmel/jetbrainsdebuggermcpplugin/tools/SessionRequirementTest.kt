@@ -2,8 +2,6 @@ package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools
 
 import com.intellij.openapi.project.Project
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -26,9 +24,9 @@ class SessionRequirementTest : BasePlatformTestCase() {
         override val description = "Probe for session-requirement behaviour"
         override val inputSchema = buildJsonObject { put("type", "object") }
 
-        var body: (Project, JsonObject) -> CallToolResult = { _, _ -> createSuccessResult("ok") }
+        var body: (Project, JsonObject) -> ToolResult = { _, _ -> createSuccessResult("ok") }
 
-        override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult =
+        override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult =
             body(project, arguments)
 
         fun requireSessionForTest(project: Project, sessionId: String?, noSessionMessage: String? = null): Unit {
@@ -92,11 +90,11 @@ class SessionRequirementTest : BasePlatformTestCase() {
         val result = runBlocking { tool.execute(project, buildJsonObject { }) }
 
         assertEquals(true, result.isError)
-        assertEquals("Session must be paused to step over", (result.content.single() as TextContent).text)
+        assertEquals("Session must be paused to step over", result.text)
     }
 
     fun `test execute does not intercept successful results`() {
-        tool.body = { _, _ -> CallToolResult(content = listOf(TextContent("fine")), isError = false) }
+        tool.body = { _, _ -> ToolResult(text = "fine", isError = false) }
         val result = runBlocking { tool.execute(project, buildJsonObject { }) }
 
         assertEquals(false, result.isError)
@@ -119,7 +117,6 @@ class SessionRequirementTest : BasePlatformTestCase() {
 
         mapOf(
             "execution/RunToLineTool.kt" to "run to line",
-            "execution/JumpToLineTool.kt" to "jump to line",
             "evaluation/EvaluateTool.kt" to "evaluate expressions",
             "variable/GetVariablesTool.kt" to "get variables",
             "variable/SetVariableTool.kt" to "modify variables",

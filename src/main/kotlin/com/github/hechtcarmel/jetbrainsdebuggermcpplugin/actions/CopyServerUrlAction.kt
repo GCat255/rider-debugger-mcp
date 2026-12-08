@@ -12,17 +12,17 @@ import java.awt.datatransfer.StringSelection
 
 class CopyServerUrlAction : AnAction(
     "Copy URL",
-    "Copy the MCP server URL to clipboard",
+    "Copy the debugger HTTP bridge URL to clipboard",
     AllIcons.Actions.Copy
 ) {
     override fun actionPerformed(e: AnActionEvent) {
-        val url = McpServerService.getInstance().getServerUrl()
+        val url = McpServerService.getInstance().getServerUrl() ?: return
         CopyPasteManager.getInstance().setContents(StringSelection(url))
 
         NotificationGroupManager.getInstance()
             .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
             .createNotification(
-                "Server URL copied to clipboard",
+                "Bridge URL copied to clipboard",
                 NotificationType.INFORMATION
             )
             .notify(e.project)

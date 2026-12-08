@@ -1,13 +1,12 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.stack
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.ThreadInfo
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.ThreadListResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ExecutionStackUtils
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.project.Project
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -23,8 +22,6 @@ class ListThreadsTool : AbstractMcpTool() {
         Use in multi-threaded applications to see which threads exist and which is currently selected.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.readOnly("List Threads")
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -37,7 +34,7 @@ class ListThreadsTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
 
         val session = requirePausedSession(project, sessionId, "list threads")

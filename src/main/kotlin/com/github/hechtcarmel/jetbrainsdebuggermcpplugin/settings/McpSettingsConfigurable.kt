@@ -1,7 +1,7 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings
 
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.McpConstants
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.server.KtorMcpServer
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.server.DebuggerHttpServer
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.server.McpServerService
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolRegistry
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.evaluation.CustomEvaluateExpressionBlockRule
@@ -161,9 +161,7 @@ class McpSettingsConfigurable : Configurable {
 
         val oldDisabled = settings.disabledTools
         val newDisabled = disabledToolsFromTable(oldDisabled)
-        val service = if (oldDisabled != newDisabled) McpServerService.getInstance() else null
         settings.disabledTools = newDisabled
-        service?.updateExposedTools(oldDisabled, newDisabled)
         settings.serverPort = newPort
         settings.serverHost = newHost
         settings.maxHistorySize = (maxHistorySpinner?.value as? Int) ?: 1000
@@ -175,24 +173,24 @@ class McpSettingsConfigurable : Configurable {
             ApplicationManager.getApplication().invokeLater {
                 val result = McpServerService.getInstance().restartServer(newPort, newHost)
                 when (result) {
-                    is KtorMcpServer.StartResult.Success -> {
+                    is DebuggerHttpServer.StartResult.Success -> {
                         NotificationGroupManager.getInstance()
                             .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                             .createNotification(
-                                "MCP Server Restarted",
-                                "Server is now running on $newHost:$newPort",
+                                "Debugger Bridge Restarted",
+                                "Bridge is now running on $newHost:$newPort",
                                 NotificationType.INFORMATION
                             )
                             .notify(null)
                     }
-                    is KtorMcpServer.StartResult.PortInUse -> {
-                        // This shouldn't happen since we validated above, but handle it anyway
+                    is DebuggerHttpServer.StartResult.PortInUse -> {
+                        // Validated before apply
                     }
-                    is KtorMcpServer.StartResult.Error -> {
+                    is DebuggerHttpServer.StartResult.Error -> {
                         NotificationGroupManager.getInstance()
                             .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                             .createNotification(
-                                "MCP Server Error",
+                                "Debugger Bridge Error",
                                 result.message,
                                 NotificationType.ERROR
                             )

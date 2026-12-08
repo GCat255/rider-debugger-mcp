@@ -1,11 +1,10 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.DebugSessionInfo
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.XDebugSession
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -25,8 +24,6 @@ class ListDebugSessionsTool : AbstractMcpTool() {
         Use to discover session IDs when multiple debug sessions are running, or to check which session is current.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.readOnly("List Debug Sessions")
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -37,7 +34,7 @@ class ListDebugSessionsTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessions = getAllSessions(project)
         val currentSession = getCurrentSession(project)
 

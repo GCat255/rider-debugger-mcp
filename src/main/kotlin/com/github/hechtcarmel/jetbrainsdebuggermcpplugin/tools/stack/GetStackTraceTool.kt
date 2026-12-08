@@ -1,14 +1,13 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.stack
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.StackFrameInfo
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.StackTraceResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.StackFrameUtils
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.frame.XStackFrame
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -29,34 +28,6 @@ class GetStackTraceTool : AbstractMcpTool() {
         Use to understand the sequence of function calls. Each frame includes file, line, class, and method information.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.readOnly("Get Stack Trace")
-
-    override val outputSchema: JsonObject = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {
-            putJsonObject("sessionId") { put("type", "string"); put("description", "Debug session ID") }
-            putJsonObject("threadId") { putJsonArray("type") { add(JsonPrimitive("string")); add(JsonPrimitive("null")) }; put("description", "Thread ID or name") }
-            putJsonObject("frames") {
-                put("type", "array")
-                putJsonObject("items") {
-                    put("type", "object")
-                    putJsonObject("properties") {
-                        putJsonObject("index") { put("type", "integer"); put("description", "Frame index (0 = current/topmost)") }
-                        putJsonObject("file") { putJsonArray("type") { add(JsonPrimitive("string")); add(JsonPrimitive("null")) }; put("description", "Absolute path to source file") }
-                        putJsonObject("line") { putJsonArray("type") { add(JsonPrimitive("integer")); add(JsonPrimitive("null")) }; put("description", "Line number (1-based)") }
-                        putJsonObject("className") { putJsonArray("type") { add(JsonPrimitive("string")); add(JsonPrimitive("null")) }; put("description", "Fully qualified class name") }
-                        putJsonObject("methodName") { putJsonArray("type") { add(JsonPrimitive("string")); add(JsonPrimitive("null")) }; put("description", "Method or function name") }
-                        putJsonObject("isCurrent") { put("type", "boolean"); put("description", "True if this is the current frame") }
-                        putJsonObject("isLibrary") { put("type", "boolean"); put("description", "True if this frame is in library code") }
-                    }
-                }
-                put("description", "Stack frames from current (0) to oldest")
-            }
-            putJsonObject("totalFrames") { put("type", "integer"); put("description", "Total number of frames returned") }
-        }
-        put("required", buildJsonArray { add(JsonPrimitive("sessionId")); add(JsonPrimitive("frames")); add(JsonPrimitive("totalFrames")) })
-    }
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -70,7 +41,7 @@ class GetStackTraceTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val maxFrames = ToolArguments.optionalInt(arguments, "max_frames", default = 50, min = 1, max = 200)
 

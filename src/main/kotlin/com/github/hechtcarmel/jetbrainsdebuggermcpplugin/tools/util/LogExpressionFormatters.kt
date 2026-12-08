@@ -21,7 +21,7 @@ object LogExpressionFormatters {
             "javascript", "typescript", "jsx", "typescript jsx", "ecmascript 6" -> JavaScriptLogExpressionFormatter
             "ruby" -> RubyLogExpressionFormatter
             "php" -> PhpLogExpressionFormatter
-            "c#" -> CSharpLogExpressionFormatter
+            "c#", "csharp" -> CSharpLogExpressionFormatter
             else -> UnsupportedLogExpressionFormatter(language)
         }
     }

@@ -1,9 +1,6 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools
 
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.VariableInfo
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.TextContent
-import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import com.intellij.openapi.project.Project
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -22,7 +19,7 @@ class AbstractMcpToolTest {
             put("type", "object")
         }
 
-        override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+        override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
             return createSuccessResult("test")
         }
 
@@ -133,25 +130,21 @@ class AbstractMcpToolTest {
     // Result creation methods
 
     @Test
-    fun `createSuccessResult creates non-error result with text content`() {
+    fun `createSuccessResult creates non-error result with text`() {
         val result = testTool.testCreateSuccessResult("Operation completed")
 
         assertEquals(false, result.isError)
-        assertEquals(1, result.content.size)
-
-        val content = result.content[0] as TextContent
-        assertEquals("Operation completed", content.text)
+        assertEquals("Operation completed", result.text)
+        assertNull(result.data)
     }
 
     @Test
-    fun `createErrorResult creates error result with text content`() {
+    fun `createErrorResult creates error result with text`() {
         val result = testTool.testCreateErrorResult("Something went wrong")
 
         assertEquals(true, result.isError)
-        assertEquals(1, result.content.size)
-
-        val content = result.content[0] as TextContent
-        assertEquals("Something went wrong", content.text)
+        assertEquals("Something went wrong", result.text)
+        assertNull(result.data)
     }
 
     @Test
@@ -165,14 +158,10 @@ class AbstractMcpToolTest {
         val result = testTool.testCreateJsonResultVariableInfo(data)
 
         assertEquals(false, result.isError)
-        assertEquals(1, result.content.size)
-
-        val content = result.content[0] as TextContent
-        assertTrue(content.text.contains("\"name\":\"testVar\""))
-        assertTrue(content.text.contains("\"value\":\"42\""))
-        assertTrue(content.text.contains("\"type\":\"Int\""))
-
-        assertNotNull(result.structuredContent)
+        assertTrue(result.text.contains("\"name\":\"testVar\""))
+        assertTrue(result.text.contains("\"value\":\"42\""))
+        assertTrue(result.text.contains("\"type\":\"Int\""))
+        assertNotNull(result.data)
     }
 
     @Test
@@ -184,15 +173,14 @@ class AbstractMcpToolTest {
         val result = testTool.testCreateJsonResultList(data)
 
         assertEquals(false, result.isError)
-        val content = result.content[0] as TextContent
-        assertTrue(content.text.startsWith("["))
-        assertTrue(content.text.contains("\"var1\""))
-        assertTrue(content.text.contains("\"var2\""))
-        assertNull(result.structuredContent)
+        assertTrue(result.text.startsWith("["))
+        assertTrue(result.text.contains("\"var1\""))
+        assertTrue(result.text.contains("\"var2\""))
+        assertNull(result.data)
     }
 
     @Test
-    fun `createJsonResult populates structuredContent for object data`() {
+    fun `createJsonResult populates data for object data`() {
         val data = VariableInfo(
             name = "testVar",
             value = "42",
@@ -202,22 +190,10 @@ class AbstractMcpToolTest {
         val result = testTool.testCreateJsonResultVariableInfo(data)
 
         assertEquals(false, result.isError)
-        assertNotNull(result.structuredContent)
-        assertEquals("testVar", result.structuredContent?.get("name")?.jsonPrimitive?.content)
-        assertEquals("42", result.structuredContent?.get("value")?.jsonPrimitive?.content)
-        assertEquals("Int", result.structuredContent?.get("type")?.jsonPrimitive?.content)
-    }
-
-    // Default annotations
-
-    @Test
-    fun `default annotations are read-only`() {
-        val annotations = testTool.annotations
-
-        assertEquals(true, annotations.readOnlyHint)
-        assertEquals(false, annotations.destructiveHint)
-        assertEquals(true, annotations.idempotentHint)
-        assertEquals(false, annotations.openWorldHint)
+        assertNotNull(result.data)
+        assertEquals("testVar", result.data?.get("name")?.jsonPrimitive?.content)
+        assertEquals("42", result.data?.get("value")?.jsonPrimitive?.content)
+        assertEquals("Int", result.data?.get("type")?.jsonPrimitive?.content)
     }
 
     // Tool interface implementation

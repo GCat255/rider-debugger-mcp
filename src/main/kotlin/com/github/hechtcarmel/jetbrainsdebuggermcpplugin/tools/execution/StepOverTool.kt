@@ -1,6 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.intellij.xdebugger.XDebugSession
 
 /**
@@ -14,8 +13,6 @@ class StepOverTool : AbstractExecutionControlTool() {
         Executes the current line and stops at the next line, without entering function calls.
         Use for line-by-line debugging when you don't need to inspect function internals. Check get_debug_session_status for the new location.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.mutable("Step Over")
 
     override val action = "step_over"
     override val successMessage = "Stepped over"

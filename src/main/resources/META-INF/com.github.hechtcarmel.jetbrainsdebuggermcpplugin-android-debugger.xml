@@ -1,5 +1,0 @@
-<idea-plugin>
-    <extensions defaultExtensionNs="com.github.gcat255.riderdebuggermcp">
-        <androidAttachBackend implementation="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.TypedAndroidAttachBackend"/>
-    </extensions>
-</idea-plugin>

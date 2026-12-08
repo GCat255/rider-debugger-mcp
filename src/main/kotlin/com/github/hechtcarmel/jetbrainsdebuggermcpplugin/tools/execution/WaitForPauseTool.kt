@@ -1,16 +1,14 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.WaitForPauseResult
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.putSessionStatusProperties
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.SessionStatusCollector
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
 import com.intellij.xdebugger.XDebugSession
 import com.intellij.xdebugger.XDebugSessionListener
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -39,21 +37,6 @@ class WaitForPauseTool : AbstractMcpTool() {
         Optionally filter by breakpoint_ids to only return when specific breakpoints are hit — non-matching breakpoint pauses are auto-resumed.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.mutable("Wait For Pause")
-
-    override val outputSchema: JsonObject = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {
-            putJsonObject("waitResult") { put("type", "string"); put("description", "Why the wait completed: 'paused', 'timeout', or 'session_stopped'") }
-            putJsonObject("message") { put("type", "string"); put("description", "Human-readable description of the wait outcome") }
-            putJsonObject("sessionId") { put("type", "string"); put("description", "Debug session ID") }
-            putJsonObject("name") { put("type", "string"); put("description", "Debug session display name") }
-            putJsonObject("state") { put("type", "string"); put("description", "Session state: 'running', 'paused', or 'stopped'") }
-            putSessionStatusProperties()
-        }
-        put("required", buildJsonArray { add(JsonPrimitive("waitResult")); add(JsonPrimitive("message")); add(JsonPrimitive("sessionId")); add(JsonPrimitive("name")); add(JsonPrimitive("state")) })
-    }
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -73,7 +56,7 @@ class WaitForPauseTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val timeoutSeconds = ToolArguments.requireInt(arguments, "timeout")
         val breakpointIds = ToolArguments.optionalStringList(arguments, "breakpoint_ids")?.toSet()

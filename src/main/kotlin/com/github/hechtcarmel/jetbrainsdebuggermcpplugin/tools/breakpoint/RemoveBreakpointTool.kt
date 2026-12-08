@@ -1,14 +1,13 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.RemoveBreakpointResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.StableObjectIds
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.project.Project
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,8 +30,6 @@ class RemoveBreakpointTool : AbstractMcpTool() {
         Use list_breakpoints first to find the breakpoint ID. This operation is idempotent.
     """.trimIndent()
 
-    override val annotations = ToolAnnotationPresets.idempotentMutable("Remove Breakpoint", destructive = true)
-
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
@@ -46,7 +43,7 @@ class RemoveBreakpointTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val breakpointId = ToolArguments.requireString(arguments, "breakpoint_id")
 
         val breakpointManager = getDebuggerManager(project).breakpointManager

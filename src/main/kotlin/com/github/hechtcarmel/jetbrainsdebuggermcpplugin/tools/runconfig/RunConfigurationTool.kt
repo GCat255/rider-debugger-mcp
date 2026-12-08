@@ -1,7 +1,7 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.runconfig
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.RunConfigurationResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
 import com.intellij.execution.ProgramRunnerUtil
@@ -14,7 +14,6 @@ import com.intellij.execution.runners.ProgramRunner
 import com.intellij.execution.ui.RunContentDescriptor
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.project.Project
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,8 +38,6 @@ class RunConfigurationTool : AbstractMcpTool() {
         Use when you need to run or debug a specific configuration. For debugging with full session tracking, prefer start_debug_session instead.
         Run mode returns a run: sessionId before asynchronous startup completes. status=starting is not confirmation of success; inspect list_run_sessions/get_run_console_output for failed_start, exit code and retained output. Use stop_run_session for that exact Run ID. Debug tools do not accept Run IDs.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.mutable("Execute Configuration")
 
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
@@ -67,7 +64,7 @@ class RunConfigurationTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val configName = ToolArguments.requireString(arguments, "name")
         // The historical "Invalid mode: ..." check below stays authoritative for unknown values.
         val mode = ToolArguments.optionalString(arguments, "mode") ?: "debug"

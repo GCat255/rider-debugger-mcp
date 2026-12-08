@@ -1,7 +1,7 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.navigation
 
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolResult
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.AbstractMcpTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.SourceContext
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.models.SourceLine
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.ToolArguments
@@ -10,7 +10,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.xdebugger.breakpoints.XLineBreakpoint
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -26,8 +25,6 @@ class GetSourceContextTool : AbstractMcpTool() {
         Returns source code lines around a specific location or the current execution point.
         Use to see the code context without switching to the IDE. Shows line numbers and indicates which lines have breakpoints.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.readOnly("Get Source Context")
 
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
@@ -45,7 +42,7 @@ class GetSourceContextTool : AbstractMcpTool() {
         put("additionalProperties", false)
     }
 
-    override suspend fun doExecute(project: Project, arguments: JsonObject): CallToolResult {
+    override suspend fun doExecute(project: Project, arguments: JsonObject): ToolResult {
         val sessionId = ToolArguments.optionalString(arguments, "session_id")
         val filePathArg = ToolArguments.optionalString(arguments, "file_path")
         val lineArg = ToolArguments.optionalIntOrNull(arguments, "line", min = 1)

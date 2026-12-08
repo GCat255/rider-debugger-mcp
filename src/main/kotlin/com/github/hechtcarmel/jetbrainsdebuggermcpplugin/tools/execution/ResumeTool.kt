@@ -1,6 +1,5 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution
 
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.ToolAnnotationPresets
 import com.intellij.xdebugger.XDebugSession
 
 /**
@@ -14,8 +13,6 @@ class ResumeTool : AbstractExecutionControlTool() {
         Resumes program execution from a paused state.
         Execution continues until the next breakpoint, exception, or program completion. Use get_debug_session_status afterward to see where execution stopped.
     """.trimIndent()
-
-    override val annotations = ToolAnnotationPresets.mutable("Resume Execution")
 
     override val action = "resume"
     override val successMessage = "Execution resumed"

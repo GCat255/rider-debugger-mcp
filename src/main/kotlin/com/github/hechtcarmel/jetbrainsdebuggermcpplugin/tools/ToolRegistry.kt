@@ -4,7 +4,6 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.ListBr
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.RemoveBreakpointTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.SetBreakpointTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.evaluation.EvaluateTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution.JumpToLineTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution.PauseTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution.ResumeTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.execution.RunToLineTool
@@ -21,8 +20,6 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.runconfig.StopRun
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.GetDebugSessionStatusTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.GetConsoleOutputTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.ListDebugSessionsTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.ListAndroidProcessesTool
-import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.AttachAndroidDebuggerTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.StartDebugSessionTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.session.StopDebugSessionTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.stack.GetStackTraceTool
@@ -59,8 +56,6 @@ class ToolRegistry {
 
         // Debug Session Tools
         register(ListDebugSessionsTool())
-        register(ListAndroidProcessesTool())
-        register(AttachAndroidDebuggerTool())
         register(StartDebugSessionTool())
         register(StopDebugSessionTool())
         register(GetDebugSessionStatusTool())
@@ -80,7 +75,6 @@ class ToolRegistry {
         // Execution Control Tools (P1)
         register(StepOutTool())
         register(RunToLineTool())
-        register(JumpToLineTool())
         register(WaitForPauseTool())
 
         // Stack Frame Tools (P0)

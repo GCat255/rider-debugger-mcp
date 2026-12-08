@@ -9,13 +9,9 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.history.CommandHistoryS
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.history.CommandStatus
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.server.McpServerService
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettingsConfigurable
-import com.intellij.icons.AllIcons
-import com.intellij.notification.NotificationGroupManager
-import com.intellij.notification.NotificationType
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.serviceIfCreated
-import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.ui.JBColor
@@ -33,7 +29,6 @@ import java.awt.Component
 import java.awt.Cursor
 import java.awt.FlowLayout
 import java.awt.Font
-import java.awt.datatransfer.StringSelection
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.time.ZoneId
@@ -64,9 +59,6 @@ class McpToolWindowPanel(
 
         serverStatusPanel = ServerStatusPanel(project)
         headerPanel.add(serverStatusPanel)
-
-        val agentRuleTipPanel = AgentRuleTipPanel(project)
-        headerPanel.add(agentRuleTipPanel)
 
         filterToolbar = FilterToolbar { filter ->
             currentFilter = filter
@@ -248,39 +240,35 @@ class ServerStatusPanel(private val project: Project) : JBPanel<ServerStatusPane
             val error = mcpService?.getServerError()
 
             if (mcpService == null) {
-                // Service not created yet: the server cannot be running
-                statusLabel.text = "MCP Server Stopped"
+                statusLabel.text = "Bridge Stopped"
                 statusLabel.foreground = JBColor.GRAY
                 urlLabel.text = ""
                 settingsLink.isVisible = true
                 projectLabel.text = ""
             } else if (error != null) {
-                // Error state - show error message with settings link
-                statusLabel.text = "MCP Server Error"
+                statusLabel.text = "Bridge Error"
                 statusLabel.foreground = JBColor.RED
                 urlLabel.text = error.message
                 urlLabel.foreground = JBColor.RED
                 settingsLink.isVisible = true
                 projectLabel.text = ""
             } else if (mcpService.isServerRunning()) {
-                // Running state
                 val url = mcpService.getServerUrl()
-                statusLabel.text = "MCP Server Running"
+                statusLabel.text = "Bridge Running"
                 statusLabel.foreground = JBColor(0x59A869, 0x59A869)
                 urlLabel.text = url ?: ""
                 urlLabel.foreground = JBColor.BLUE
                 settingsLink.isVisible = false
                 projectLabel.text = "| Project: ${project.name}"
             } else {
-                // Stopped state
-                statusLabel.text = "MCP Server Stopped"
+                statusLabel.text = "Bridge Stopped"
                 statusLabel.foreground = JBColor.GRAY
                 urlLabel.text = ""
                 settingsLink.isVisible = true
                 projectLabel.text = ""
             }
         } catch (e: Exception) {
-            statusLabel.text = "MCP Server Error"
+            statusLabel.text = "Bridge Error"
             statusLabel.foreground = JBColor.RED
             urlLabel.text = e.message ?: ""
             urlLabel.foreground = JBColor.RED
@@ -398,74 +386,5 @@ class FilterToolbar(
             searchText = searchText
         )
         onFilterChanged(filter)
-    }
-}
-
-class AgentRuleTipPanel(private val project: Project) : JBPanel<AgentRuleTipPanel>(FlowLayout(FlowLayout.LEFT, 8, 4)) {
-
-    companion object {
-        /**
-         * Returns the agent rule text with the IDE-specific server name.
-         */
-        fun getAgentRuleText(): String {
-            val serverName = McpConstants.getServerName()
-            return "IMPORTANT: When debugging, prefer using $serverName MCP tools to interact with the IDE debugger."
-        }
-
-        val CONFIG_FILES_HINT = """
-            Add this rule to your AI agent's configuration file:
-            - Claude Code: CLAUDE.md (project root) or ~/.claude/CLAUDE.md (global)
-            - Cursor: .cursorrules or .cursor/rules/*.mdc
-            - Other agents: Check your agent's documentation
-        """.trimIndent()
-    }
-
-    init {
-        border = JBUI.Borders.empty(2, 8)
-        background = JBColor(0xFFFBE6, 0x3D3D00)
-
-        val iconLabel = JBLabel(AllIcons.General.BalloonInformation)
-
-        val tipLabel = JBLabel("Add debugger MCP rule to your AI agent config").apply {
-            font = font.deriveFont(Font.PLAIN, 11f)
-        }
-
-        val copyLink = JBLabel("Copy rule").apply {
-            font = font.deriveFont(Font.PLAIN, 11f)
-            foreground = JBColor.BLUE
-            cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-
-            addMouseListener(object : MouseAdapter() {
-                override fun mouseClicked(e: MouseEvent) {
-                    copyAgentRule()
-                }
-
-                override fun mouseEntered(e: MouseEvent) {
-                    text = "<html><u>Copy rule</u></html>"
-                }
-
-                override fun mouseExited(e: MouseEvent) {
-                    text = "Copy rule"
-                }
-            })
-        }
-
-        add(iconLabel)
-        add(tipLabel)
-        add(copyLink)
-    }
-
-    private fun copyAgentRule() {
-        val agentRuleText = getAgentRuleText()
-        CopyPasteManager.getInstance().setContents(StringSelection(agentRuleText))
-
-        NotificationGroupManager.getInstance()
-            .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
-            .createNotification(
-                "Agent Rule Copied",
-                "$agentRuleText\n\n$CONFIG_FILES_HINT",
-                NotificationType.INFORMATION
-            )
-            .notify(project)
     }
 }
