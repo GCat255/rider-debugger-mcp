@@ -1,19 +1,11 @@
-# Debugger MCP Server
+# Rider Debugger MCP
 
-[![Build](https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin/actions/workflows/build.yml/badge.svg)](https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin/actions/workflows/build.yml)
-[![codecov](https://codecov.io/gh/hechtcarmel/jetbrains-debugger-mcp-plugin/branch/main/graph/badge.svg)](https://codecov.io/gh/hechtcarmel/jetbrains-debugger-mcp-plugin)
-[![Version](https://img.shields.io/jetbrains/plugin/v/29233.svg)](https://plugins.jetbrains.com/plugin/29233)
-[![Downloads](https://img.shields.io/jetbrains/plugin/d/29233.svg)](https://plugins.jetbrains.com/plugin/29233)
+> **Upstream Attribution**: This repository is a personal fork of [hechtcarmel/jetbrains-debugger-mcp-plugin](https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin) (Copyright (c) 2025 Carmel Hecht, licensed under the [MIT License](LICENSE)), maintained here for Rider / Unity debugging customization.
 
 A JetBrains IDE plugin that exposes an **MCP (Model Context Protocol) server**, giving AI coding assistants full programmatic control over the debugger. Set breakpoints, step through code, inspect variables, and evaluate expressions—all driven autonomously by your AI assistant.
 
-**Verified in CI** (IntelliJ Plugin Verifier): IntelliJ IDEA, PyCharm, WebStorm, GoLand. **Community-tested**: RustRover, Android Studio, PhpStorm
-**May work** (untested): RubyMine, CLion, DataGrip
-
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/hechtcarmel)
-
 <!-- Plugin description -->
-**Debugger MCP Server** gives AI coding assistants complete control over the IDE's debugger through the Model Context Protocol (MCP). Let your AI assistant debug code autonomously—from setting breakpoints to inspecting variables to stepping through execution.
+**Rider Debugger MCP** gives AI coding assistants complete control over the IDE's debugger through the Model Context Protocol (MCP). Forked from [hechtcarmel/jetbrains-debugger-mcp-plugin](https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin) (MIT License). Let your AI assistant debug code autonomously—from setting breakpoints to inspecting variables to stepping through execution.
 
 ### Features
 
@@ -82,31 +74,27 @@ Perfect for AI-assisted development workflows where you want your assistant to i
 
 ## Installation
 
-### Using the IDE built-in plugin system
+Build the plugin archive locally (requires JDK 21) and install it manually from disk:
 
-<kbd>Settings/Preferences</kbd> > <kbd>Plugins</kbd> > <kbd>Marketplace</kbd> > <kbd>Search for "Debugger MCP Server"</kbd> > <kbd>Install</kbd>
+```bash
+./gradlew buildPlugin
+```
 
-### Using JetBrains Marketplace
-
-Go to [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/29233) and install it by clicking the <kbd>Install to ...</kbd> button.
-
-### Manual Installation
-
-Download the latest version from the [JetBrains Marketplace versions page](https://plugins.jetbrains.com/plugin/29233/versions) and install it manually:
-<kbd>Settings/Preferences</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Install plugin from disk...</kbd>
+Then in Rider / JetBrains IDE:
+<kbd>Settings/Preferences</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Install plugin from disk...</kbd> and select the generated zip under `build/distributions/`.
 
 ## Quick Start
 
 1. **Install the plugin** and restart your JetBrains IDE
 2. **Open a project** - the MCP server starts automatically on an IDE-specific port
-3. **Find your IDE port**: <kbd>Settings</kbd> > <kbd>Tools</kbd> > <kbd>Debugger MCP Server</kbd> (each IDE has a unique default port, e.g., 29190 for IntelliJ IDEA)
+3. **Find your IDE port**: <kbd>Settings</kbd> > <kbd>Tools</kbd> > <kbd>Rider Debugger MCP</kbd> (each IDE has a unique default port, e.g., 29190 for IntelliJ IDEA)
 4. **Configure your AI assistant** with the server URL: `http://127.0.0.1:{PORT}/debugger-mcp/streamable-http`
-5. **Use the tool window** (bottom panel: "Debugger MCP Server") to copy configuration or monitor commands
+5. **Use the tool window** (bottom panel: "Rider Debugger MCP") to copy configuration or monitor commands
 
 ### Using the "Install on Coding Agents" Button
 
 The easiest way to configure your AI assistant:
-1. Open the "Debugger MCP Server" tool window (bottom panel)
+1. Open the "Rider Debugger MCP" tool window (bottom panel)
 2. Click the prominent **"Install on Coding Agents"** button on the right side of the toolbar
 3. A popup appears with three sections:
    - **Install Now** - For Claude Code CLI and Codex CLI: Runs the installation command automatically
@@ -353,7 +341,7 @@ If `project_path` is omitted:
 
 ## Tool Window
 
-The plugin adds a "Debugger MCP Server" tool window (bottom panel) that shows:
+The plugin adds a "Rider Debugger MCP" tool window (bottom panel) that shows:
 
 - **Server Status**: Running indicator with server URL and port
 - **Agent Rule Tip**: Copy a rule for your AI agent's config to prefer debugger MCP tools
@@ -375,9 +363,8 @@ The plugin adds a "Debugger MCP Server" tool window (bottom panel) that shows:
 | Clear History                | Clear the command history                                                |
 | Export History               | Export history to JSON file                                              |
 | Settings                     | Open settings                                                            |
-| Star/Report Issues           | Link to GitHub repository                                                |
+| GitHub                       | Link to GitHub repository                                                |
 | Try IDE Index MCP Server     | Link to companion plugin                                                 |
-| Buy Me a Coffee              | Support the developer                                                    |
 | **Get Companion Skill**      | Install or export the companion AI skill for enhanced debugging guidance |
 | **Install on Coding Agents** | Install MCP server on AI assistants (prominent button on right)          |
 
@@ -424,7 +411,7 @@ an agent that picked the wrong project needs the list of real ones to retry with
 
 ## Settings
 
-Configure the plugin at <kbd>Settings</kbd> > <kbd>Tools</kbd> > <kbd>Debugger MCP Server</kbd>:
+Configure the plugin at <kbd>Settings</kbd> > <kbd>Tools</kbd> > <kbd>Rider Debugger MCP</kbd>:
 
 | Setting | Default | Description |
 |---------|---------|-------------|

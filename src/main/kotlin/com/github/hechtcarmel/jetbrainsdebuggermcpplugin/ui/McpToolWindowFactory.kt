@@ -94,21 +94,15 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
             border = JBUI.Borders.empty(2, 4)
             add(createExternalLink(
                 AllIcons.Vcs.Vendors.Github,
-                "Star/Report Issues",
-                "Star the project or report issues on GitHub",
-                "https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin"
+                "GitHub",
+                "Open repository on GitHub",
+                "https://github.com/GCat255/rider-debugger-mcp"
             ))
             add(createExternalLink(
                 McpIcons.IndexMcp,
                 "Try IDE Index MCP Server",
                 "Install the companion IDE Index MCP Server plugin",
                 "https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server"
-            ))
-            add(createExternalLink(
-                McpIcons.BuyMeACoffee,
-                "Buy Me a Coffee",
-                "Support the developer on Buy Me a Coffee",
-                "https://buymeacoffee.com/hechtcarmel"
             ))
             add(createToolbarSeparator())
             add(skillButton)

@@ -16,6 +16,6 @@ data class EvaluationSafetyViolation(
         } ?: ""
 
         return "Expression blocked by evaluate_expression safety mode '${mode.id}': $message.$matched$customRule " +
-            "Change the Evaluate Expression safety mode or custom regex rules in Debugger MCP Server settings to allow this expression."
+            "Change the Evaluate Expression safety mode or custom regex rules in Rider Debugger MCP settings to allow this expression."
     }
 }

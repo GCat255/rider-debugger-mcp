@@ -4,8 +4,8 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.util.IdeProductInfo
 import com.intellij.util.messages.Topic
 
 object McpConstants {
-    const val PLUGIN_NAME = "Debugger MCP Server"
-    const val PLUGIN_ID = "com.github.hechtcarmel.jetbrainsdebuggermcpplugin"
+    const val PLUGIN_NAME = "Rider Debugger MCP"
+    const val PLUGIN_ID = "com.github.gcat255.riderdebuggermcp"
     const val TOOL_WINDOW_ID = PLUGIN_NAME
     const val NOTIFICATION_GROUP_ID = PLUGIN_NAME
     const val SETTINGS_DISPLAY_NAME = PLUGIN_NAME

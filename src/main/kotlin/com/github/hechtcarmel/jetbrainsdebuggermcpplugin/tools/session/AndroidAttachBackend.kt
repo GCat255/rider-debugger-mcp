@@ -21,7 +21,7 @@ internal interface AndroidAttachBackend {
 
     companion object {
         val EP_NAME = ExtensionPointName.create<AndroidAttachBackend>(
-            "com.github.hechtcarmel.jetbrainsdebuggermcpplugin.androidAttachBackend"
+            "com.github.gcat255.riderdebuggermcp.androidAttachBackend"
         )
     }
 }

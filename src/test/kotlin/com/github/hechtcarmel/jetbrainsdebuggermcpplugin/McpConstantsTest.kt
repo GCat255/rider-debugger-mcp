@@ -7,7 +7,7 @@ class McpConstantsTest {
 
     @Test
     fun `plugin name is set correctly`() {
-        assertEquals("Debugger MCP Server", McpConstants.PLUGIN_NAME)
+        assertEquals("Rider Debugger MCP", McpConstants.PLUGIN_NAME)
     }
 
     @Test

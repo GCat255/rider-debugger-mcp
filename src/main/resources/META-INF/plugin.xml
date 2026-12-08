@@ -1,14 +1,14 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
-    <id>com.github.hechtcarmel.jetbrainsdebuggermcpplugin</id>
-    <name>Debugger MCP Server</name>
-    <vendor email="hechtcarmel@gmail.com" url="https://github.com/hechtcarmel">hechtcarmel</vendor>
+    <id>com.github.gcat255.riderdebuggermcp</id>
+    <name>Rider Debugger MCP</name>
+    <vendor email="3167974758@qq.com" url="https://github.com/GCat255">GCat255</vendor>
     <description><![CDATA[
 <p><b>Give AI agents full debugger control</b> through the
 <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a>.
 Set breakpoints, step through code, inspect variables, and evaluate expressionsâ€”all driven by your AI coding assistant.</p>
 
-<p>If this plugin saves you time, consider <a href="https://buymeacoffee.com/hechtcarmel">buying me a coffee</a>! â˜•</p>
+<p>Forked from <a href="https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin">hechtcarmel/jetbrains-debugger-mcp-plugin</a> by Carmel Hecht (MIT License).</p>
 
 <h3>Debug Session Management</h3>
 <ul>
@@ -84,7 +84,7 @@ Set breakpoints, step through code, inspect variables, and evaluate expressionsâ
 <h3>Quick Start</h3>
 <ol>
     <li>Install plugin and restart IDE</li>
-    <li>Open <b>Debugger MCP Server</b> tool window (bottom panel)</li>
+    <li>Open <b>Rider Debugger MCP</b> tool window (bottom panel)</li>
     <li>Click <b>"Install on Coding Agents"</b> to configure your AI assistant</li>
     <li>Optionally click <b>"Get Companion Skill"</b> to install enhanced debugging guidance</li>
     <li>Ask your AI to set breakpoints and start debugging!</li>
@@ -93,7 +93,7 @@ Set breakpoints, step through code, inspect variables, and evaluate expressionsâ
 <h3>Example Workflow</h3>
 <p>Just tell your AI: <i>"Debug the calculateTotal functionâ€”set a breakpoint at line 42, run the tests in debug mode, and show me the variable values when it pauses."</i></p>
 
-<p>See the <a href="https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin">GitHub repository</a>
+<p>See the <a href="https://github.com/GCat255/rider-debugger-mcp">GitHub repository</a>
 for detailed documentation and examples.</p>
 ]]>    </description>
 
@@ -120,19 +120,19 @@ for detailed documentation and examples.</p>
             parentId="tools"
             instance="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettingsConfigurable"
             id="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.settings.McpSettingsConfigurable"
-            displayName="Debugger MCP Server"/>
+            displayName="Rider Debugger MCP"/>
 
         <!-- Startup Activity -->
         <postStartupActivity implementation="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.startup.McpServerStartupActivity"/>
 
         <!-- Tool window for debugger MCP server -->
-        <toolWindow id="Debugger MCP Server"
+        <toolWindow id="Rider Debugger MCP"
                     anchor="bottom"
                     icon="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.icons.McpIcons.ToolWindow"
                     factoryClass="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.ui.McpToolWindowFactory"/>
 
         <!-- Notification group for plugin messages -->
-        <notificationGroup id="Debugger MCP Server" displayType="BALLOON"/>
+        <notificationGroup id="Rider Debugger MCP" displayType="BALLOON"/>
     </extensions>
 
     <projectListeners>
@@ -143,7 +143,7 @@ for detailed documentation and examples.</p>
     </projectListeners>
 
     <actions>
-        <group id="DebuggerMcpServer.Actions" text="Debugger MCP Server" popup="true">
+        <group id="DebuggerMcpServer.Actions" text="Rider Debugger MCP" popup="true">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
             <action id="DebuggerMcpServer.InstallSkill"
                     class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.InstallSkillAction"

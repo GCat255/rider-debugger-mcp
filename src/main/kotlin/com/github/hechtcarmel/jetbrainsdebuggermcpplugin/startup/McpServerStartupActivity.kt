@@ -104,7 +104,7 @@ class McpServerStartupActivity : ProjectActivity {
             .createNotification(
                 "MCP Server v2.0 - Reinstall Required",
                 """
-                    The server URL has changed. Please reinstall using the <b>"Install on Coding Agents"</b> button in the Debugger MCP Server tool window.
+                    The server URL has changed. Please reinstall using the <b>"Install on Coding Agents"</b> button in the Rider Debugger MCP tool window.
                     <br><br>
                     <b>New server name:</b> <code>$serverName</code><br>
                     <b>New port:</b> <code>$port</code>
