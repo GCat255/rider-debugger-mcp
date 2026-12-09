@@ -26,7 +26,7 @@ object CustomEvaluateExpressionBlockRuleValidator {
         if (rules.size > MAX_RULES) {
             return ValidationError(
                 row = 0,
-                message = "At most $MAX_RULES custom evaluate_expression regex rules are allowed."
+                message = "最多允许配置 $MAX_RULES 条 evaluate_expression 自定义正则规则。"
             )
         }
 
@@ -37,14 +37,14 @@ object CustomEvaluateExpressionBlockRuleValidator {
             if (rule.enabled && pattern.isBlank()) {
                 return ValidationError(
                     row = row,
-                    message = "Custom regex rule #$row is enabled but its pattern is blank."
+                    message = "第 $row 条自定义正则规则已启用，但正则表达式为空。"
                 )
             }
 
             if (pattern.length > MAX_PATTERN_LENGTH) {
                 return ValidationError(
                     row = row,
-                    message = "Custom regex rule #$row is longer than $MAX_PATTERN_LENGTH characters."
+                    message = "第 $row 条自定义正则规则长度超过 $MAX_PATTERN_LENGTH 个字符。"
                 )
             }
 
@@ -54,7 +54,7 @@ object CustomEvaluateExpressionBlockRuleValidator {
                 } catch (e: IllegalArgumentException) {
                     return ValidationError(
                         row = row,
-                        message = "Custom regex rule #$row is invalid: '$pattern'. ${e.message.orEmpty()}".trim()
+                        message = "第 $row 条自定义正则规则无效：'$pattern'。${e.message.orEmpty()}".trim()
                     )
                 }
             }

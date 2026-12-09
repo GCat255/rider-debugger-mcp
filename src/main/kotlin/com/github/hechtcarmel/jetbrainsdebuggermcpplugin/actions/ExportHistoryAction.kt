@@ -12,8 +12,8 @@ import com.intellij.openapi.fileChooser.FileSaverDescriptor
 import com.intellij.openapi.vfs.VirtualFile
 
 class ExportHistoryAction : AnAction(
-    "Export History",
-    "Export command history to file",
+    "导出历史",
+    "将命令调用历史导出为文件",
     AllIcons.ToolbarDecorator.Export
 ) {
     override fun actionPerformed(e: AnActionEvent) {
@@ -22,8 +22,8 @@ class ExportHistoryAction : AnAction(
 
         // withExtensionFilter returns the parent FileChooserDescriptor type, so mutate in an
         // apply block and keep the FileSaverDescriptor-typed reference the save dialog needs.
-        val descriptor = FileSaverDescriptor("Export Command History", "Save command history to file")
-            .apply { withExtensionFilter("Command history", "json", "csv") }
+        val descriptor = FileSaverDescriptor("导出命令历史", "将命令调用历史保存到文件")
+            .apply { withExtensionFilter("命令历史文件", "json", "csv") }
 
         val dialog = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
         val wrapper = dialog.save(null as VirtualFile?, "debugger-mcp-history")
@@ -42,7 +42,7 @@ class ExportHistoryAction : AnAction(
             NotificationGroupManager.getInstance()
                 .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                 .createNotification(
-                    "History exported to ${file.path}",
+                    "历史记录已导出至 ${file.path}",
                     NotificationType.INFORMATION
                 )
                 .notify(project)

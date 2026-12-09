@@ -11,8 +11,8 @@ import com.intellij.openapi.ide.CopyPasteManager
 import java.awt.datatransfer.StringSelection
 
 class CopyServerUrlAction : AnAction(
-    "Copy URL",
-    "Copy the debugger HTTP bridge URL to clipboard",
+    "复制地址",
+    "将调试桥 HTTP 地址复制到剪贴板",
     AllIcons.Actions.Copy
 ) {
     override fun actionPerformed(e: AnActionEvent) {
@@ -22,7 +22,7 @@ class CopyServerUrlAction : AnAction(
         NotificationGroupManager.getInstance()
             .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
             .createNotification(
-                "Bridge URL copied to clipboard",
+                "已复制调试桥地址到剪贴板",
                 NotificationType.INFORMATION
             )
             .notify(e.project)

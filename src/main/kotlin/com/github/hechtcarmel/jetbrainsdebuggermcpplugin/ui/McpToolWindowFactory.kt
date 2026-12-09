@@ -73,7 +73,7 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
             add(createExternalLink(
                 AllIcons.Vcs.Vendors.Github,
                 "GitHub",
-                "Open repository on GitHub",
+                "在 GitHub 中打开项目仓库",
                 "https://github.com/GCat255/rider-debugger-mcp"
             ))
         }
@@ -123,16 +123,16 @@ class McpToolWindowFactory : ToolWindowFactory, DumbAware {
             // Settings icon
             val settingsIcon = JBLabel(AllIcons.General.Settings).apply {
                 cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-                toolTipText = "Open Debugger Bridge settings"
+                toolTipText = "打开调试桥设置"
             }
 
             // Label text - always use HTML to prevent layout shift on hover
-            val settingsText = "Settings"
+            val settingsText = "设置"
             val settingsLabel = JBLabel("<html>$settingsText</html>").apply {
                 font = font.deriveFont(Font.PLAIN, 11f)
                 foreground = JBColor.BLUE
                 cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-                toolTipText = "Open Debugger Bridge settings"
+                toolTipText = "打开调试桥设置"
             }
 
             // Click handler for both icon and label

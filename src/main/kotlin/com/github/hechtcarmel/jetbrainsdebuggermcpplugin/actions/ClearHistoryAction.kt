@@ -10,8 +10,8 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.ui.Messages
 
 class ClearHistoryAction : AnAction(
-    "Clear History",
-    "Clear command history",
+    "清空历史",
+    "清空命令调用历史",
     AllIcons.Actions.GC
 ) {
     override fun actionPerformed(e: AnActionEvent) {
@@ -19,8 +19,8 @@ class ClearHistoryAction : AnAction(
 
         val result = Messages.showYesNoDialog(
             project,
-            "Are you sure you want to clear the command history?",
-            "Clear History",
+            "确定要清空命令调用历史吗？",
+            "清空历史",
             Messages.getQuestionIcon()
         )
 
@@ -30,7 +30,7 @@ class ClearHistoryAction : AnAction(
             NotificationGroupManager.getInstance()
                 .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                 .createNotification(
-                    "Command history cleared",
+                    "命令调用历史已清空",
                     NotificationType.INFORMATION
                 )
                 .notify(project)

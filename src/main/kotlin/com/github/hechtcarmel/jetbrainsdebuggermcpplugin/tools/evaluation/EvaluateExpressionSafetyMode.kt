@@ -7,18 +7,18 @@ enum class EvaluateExpressionSafetyMode(
 ) {
     UNRESTRICTED(
         id = "unrestricted",
-        displayName = "Unrestricted",
-        explanation = "No plugin-side filtering. Expressions may call methods, mutate debugged process state, access the filesystem or network, and run any operation the debugger evaluator accepts."
+        displayName = "无限制",
+        explanation = "不做插件侧过滤。表达式可调用方法、修改被调试进程状态、访问文件系统或网络，并执行调试器求值器接受的任意操作。"
     ),
     DEFAULT_BLOCKLIST(
         id = "default_blocklist",
-        displayName = "Default blocklist",
-        explanation = "Blocks built-in high-risk categories such as process execution, JVM termination, filesystem access, network access, reflection/access bypass, native code loading, and environment/system property access. Additional custom regex rules also apply."
+        displayName = "默认黑名单",
+        explanation = "拦截内置高风险类别，包括进程执行、JVM 终止、文件系统访问、网络访问、反射/权限绕过、原生代码加载以及环境变量/系统属性访问。同时应用下方自定义正则规则。"
     ),
     READ_ONLY(
         id = "read_only",
-        displayName = "Read-only",
-        explanation = "Includes the default blocklist and custom regex rules, then rejects assignments, increment/decrement operations, code fragments, constructors, and method calls that cannot be proven read-only."
+        displayName = "只读模式",
+        explanation = "包含默认黑名单与自定义正则规则，并额外拒绝赋值、自增/自减运算、代码片段、构造函数以及无法证明为只读的方法调用。"
     );
 
     override fun toString(): String = displayName

@@ -49,30 +49,30 @@ class McpSettingsConfigurable : Configurable {
     override fun createComponent(): JComponent {
         serverHostComboBox = JComboBox<String>(arrayOf("127.0.0.1", "0.0.0.0")).apply {
             isEditable = true
-            toolTipText = "The bind address for the MCP server. Use 127.0.0.1 for localhost only, 0.0.0.0 for all interfaces, or enter a custom IP."
+            toolTipText = "调试桥服务监听地址。127.0.0.1 仅允许本机访问，0.0.0.0 监听全部网卡，也可手动输入自定义 IP。"
         }
         serverPortSpinner = JSpinner(SpinnerNumberModel(McpConstants.getDefaultServerPort(), 1024, 65535, 1)).apply {
-            toolTipText = "The port number for the MCP server (1024-65535). Different IDEs have different defaults to avoid conflicts."
+            toolTipText = "调试桥服务监听端口（1024-65535）。不同 IDE 使用不同默认端口以避免冲突。"
         }
         maxHistorySpinner = JSpinner(SpinnerNumberModel(1000, 100, 10000, 100))
         safetyModeComboBox = JComboBox(EvaluateExpressionSafetyMode.entries.toTypedArray()).apply {
-            toolTipText = "Controls plugin-side filtering before evaluate_expression reaches the IDE debugger evaluator."
+            toolTipText = "控制在 evaluate_expression 到达 IDE 调试器求值器前的插件侧安全过滤策略。"
             addActionListener { updateSafetyModeExplanation() }
         }
         safetyModeExplanationLabel = JBLabel()
         customRegexTableModel = ListTableModel(createCustomRegexColumns(), mutableListOf())
         customRegexTable = TableView(customRegexTableModel!!).apply {
-            emptyText.text = "No additional regex rules"
+            emptyText.text = "暂无自定义正则规则"
             tableHeader.reorderingAllowed = false
             setMinRowHeight(24)
         }
 
         val customRegexPanel = ToolbarDecorator
             .createDecorator(customRegexTable!!)
-            .setAddActionName("Add regex")
-            .setRemoveActionName("Remove regex")
-            .setMoveUpActionName("Move up")
-            .setMoveDownActionName("Move down")
+            .setAddActionName("添加规则")
+            .setRemoveActionName("删除规则")
+            .setMoveUpActionName("上移")
+            .setMoveDownActionName("下移")
             .setAddAction {
                 addCustomRegexRule()
             }
@@ -89,14 +89,14 @@ class McpSettingsConfigurable : Configurable {
             .createPanel()
 
         toolTableModel = ListTableModel(arrayOf<ColumnInfo<ToolRow, *>>(
-            object : ColumnInfo<ToolRow, Boolean>("Enabled") {
+            object : ColumnInfo<ToolRow, Boolean>("启用") {
                 override fun valueOf(item: ToolRow) = item.enabled
                 override fun isCellEditable(item: ToolRow) = true
                 override fun setValue(item: ToolRow, value: Boolean?) { item.enabled = value == true }
                 override fun getColumnClass(): Class<*> = java.lang.Boolean::class.java
-                override fun getPreferredStringValue() = "Enabled"
+                override fun getPreferredStringValue() = "启用"
             },
-            object : ColumnInfo<ToolRow, String>("Tool") {
+            object : ColumnInfo<ToolRow, String>("工具名称") {
                 override fun valueOf(item: ToolRow) = item.name
             }
         ), mutableListOf())
@@ -106,20 +106,20 @@ class McpSettingsConfigurable : Configurable {
 
         mainPanel = FormBuilder.createFormBuilder()
             .addSeparator()
-            .addLabeledComponent(JBLabel("Server host:"), serverHostComboBox!!, 1, false)
-            .addLabeledComponent(JBLabel("Server port:"), serverPortSpinner!!, 1, false)
-            .addLabeledComponent(JBLabel("Max history size:"), maxHistorySpinner!!, 1, false)
+            .addLabeledComponent(JBLabel("监听地址:"), serverHostComboBox!!, 1, false)
+            .addLabeledComponent(JBLabel("监听端口:"), serverPortSpinner!!, 1, false)
+            .addLabeledComponent(JBLabel("最大历史记录数:"), maxHistorySpinner!!, 1, false)
             .addSeparator()
-            .addComponent(JBLabel("<html><b>Exposed tools</b></html>"))
-            .addComponent(JBLabel("Changes take effect when applied. Clients may need to refresh their tool list."))
+            .addComponent(JBLabel("<html><b>开放的工具列表</b></html>"))
+            .addComponent(JBLabel("修改将在点击应用后生效，客户端可能需要刷新工具列表。"))
             .addComponent(toolsPanel)
             .addSeparator()
-            .addComponent(JBLabel("<html><b>Evaluate Expression Safety</b></html>"))
-            .addLabeledComponent(JBLabel("Safety mode:"), safetyModeComboBox!!, 1, false)
+            .addComponent(JBLabel("<html><b>表达式求值安全策略</b></html>"))
+            .addLabeledComponent(JBLabel("安全模式:"), safetyModeComboBox!!, 1, false)
             .addComponentToRightColumn(safetyModeExplanationLabel!!, 1)
             .addComponentToRightColumn(JBLabel(RESTRICTED_CATEGORIES_HTML), 1)
             .addComponentToRightColumn(JBLabel(CUSTOM_REGEX_HELP_HTML), 1)
-            .addLabeledComponent(JBLabel("Additional blocked regex patterns:"), customRegexPanel, 1, true)
+            .addLabeledComponent(JBLabel("附加拦截正则规则:"), customRegexPanel, 1, true)
             .addComponentFillVertically(JPanel(), 0)
             .panel
 
@@ -148,14 +148,14 @@ class McpSettingsConfigurable : Configurable {
         val newCustomRegexRules = getCustomRegexRulesFromTable()
 
         CustomEvaluateExpressionBlockRuleValidator.findValidationError(newCustomRegexRules)?.let { error ->
-            throw ConfigurationException(error.message, "Invalid Evaluate Expression Regex")
+            throw ConfigurationException(error.message, "表达式拦截正则无效")
         }
 
         // Validate port availability before applying (only if port or host changed)
         if ((newPort != oldPort || newHost != oldHost) && !isPortAvailable(newPort, newHost)) {
             throw ConfigurationException(
-                "Port $newPort is already in use on $newHost. Please choose a different port or host.",
-                "Port Unavailable"
+                "端口 $newPort 在 $newHost 上已被占用，请更换其他端口或监听地址。",
+                "端口不可用"
             )
         }
 
@@ -177,8 +177,8 @@ class McpSettingsConfigurable : Configurable {
                         NotificationGroupManager.getInstance()
                             .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                             .createNotification(
-                                "Debugger Bridge Restarted",
-                                "Bridge is now running on $newHost:$newPort",
+                                "调试桥已重启",
+                                "调试桥现已运行于 $newHost:$newPort",
                                 NotificationType.INFORMATION
                             )
                             .notify(null)
@@ -190,7 +190,7 @@ class McpSettingsConfigurable : Configurable {
                         NotificationGroupManager.getInstance()
                             .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                             .createNotification(
-                                "Debugger Bridge Error",
+                                "调试桥错误",
                                 result.message,
                                 NotificationType.ERROR
                             )
@@ -257,7 +257,7 @@ class McpSettingsConfigurable : Configurable {
 
     private fun createCustomRegexColumns(): Array<ColumnInfo<CustomEvaluateExpressionBlockRule, *>> {
         return arrayOf(
-            object : ColumnInfo<CustomEvaluateExpressionBlockRule, Boolean>("Enabled") {
+            object : ColumnInfo<CustomEvaluateExpressionBlockRule, Boolean>("启用") {
                 override fun valueOf(item: CustomEvaluateExpressionBlockRule): Boolean = item.enabled
 
                 override fun isCellEditable(item: CustomEvaluateExpressionBlockRule): Boolean = true
@@ -268,9 +268,9 @@ class McpSettingsConfigurable : Configurable {
 
                 override fun getColumnClass(): Class<*> = java.lang.Boolean::class.java
 
-                override fun getPreferredStringValue(): String = "Enabled"
+                override fun getPreferredStringValue(): String = "启用"
             },
-            object : ColumnInfo<CustomEvaluateExpressionBlockRule, String>("Regex") {
+            object : ColumnInfo<CustomEvaluateExpressionBlockRule, String>("正则表达式") {
                 override fun valueOf(item: CustomEvaluateExpressionBlockRule): String = item.pattern
 
                 override fun isCellEditable(item: CustomEvaluateExpressionBlockRule): Boolean = true
@@ -281,7 +281,7 @@ class McpSettingsConfigurable : Configurable {
 
                 override fun getPreferredStringValue(): String = "com\\.company\\.SecretStore"
             },
-            object : ColumnInfo<CustomEvaluateExpressionBlockRule, String>("Reason shown when blocked") {
+            object : ColumnInfo<CustomEvaluateExpressionBlockRule, String>("拦截时显示的提示原因") {
                 override fun valueOf(item: CustomEvaluateExpressionBlockRule): String = item.reason
 
                 override fun isCellEditable(item: CustomEvaluateExpressionBlockRule): Boolean = true
@@ -290,7 +290,7 @@ class McpSettingsConfigurable : Configurable {
                     item.reason = value.orEmpty()
                 }
 
-                override fun getPreferredStringValue(): String = "Internal policy"
+                override fun getPreferredStringValue(): String = "内部安全策略"
             }
         )
     }
@@ -353,19 +353,19 @@ class McpSettingsConfigurable : Configurable {
 
         const val CUSTOM_REGEX_HELP_HTML =
             "<html><body width='$HTML_WIDTH'>" +
-                "<b>Additional blocked regex patterns:</b> matched after comments and string literals are removed. " +
-                "They apply in Default blocklist and Read-only modes, never in Unrestricted mode. " +
-                "Rules add to the built-in restrictions; they do not replace them." +
+                "<b>附加拦截正则规则：</b>在移除注释与字符串字面量后进行匹配。" +
+                "仅在「默认黑名单」与「只读模式」下生效，在「无限制」模式下不会生效。" +
+                "自定义规则是在内置限制基础上追加，不会替换内置限制。" +
                 "</body></html>"
 
         private const val RESTRICTED_CATEGORIES_HTML =
             "<html><body width='$HTML_WIDTH'>" +
-                "<b>Built-in restricted categories:</b> process execution, JVM termination, filesystem access, " +
-                "network access, reflection/access bypass, native code loading, and environment/system property access." +
+                "<b>内置高风险拦截类别：</b>进程执行、JVM 终止、文件系统访问、" +
+                "网络访问、反射/权限绕过、原生代码加载以及环境变量/系统属性访问。" +
                 "</body></html>"
 
         fun modeExplanationHtml(mode: EvaluateExpressionSafetyMode): String {
-            return "<html><body width='$HTML_WIDTH'><b>${mode}:</b> ${mode.explanation}</body></html>"
+            return "<html><body width='$HTML_WIDTH'><b>${mode}：</b>${mode.explanation}</body></html>"
         }
     }
 }

@@ -11,8 +11,8 @@ import java.awt.Component
 import java.awt.Container
 
 class RefreshAction : AnAction(
-    "Refresh",
-    "Refresh server status and history",
+    "刷新",
+    "刷新调试桥状态与调用历史",
     AllIcons.Actions.Refresh
 ) {
     override fun actionPerformed(e: AnActionEvent) {

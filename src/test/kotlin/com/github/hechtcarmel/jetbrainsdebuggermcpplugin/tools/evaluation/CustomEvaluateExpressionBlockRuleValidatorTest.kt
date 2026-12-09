@@ -34,7 +34,7 @@ class CustomEvaluateExpressionBlockRuleValidatorTest {
         )
 
         assertEquals(1, error?.row)
-        assertTrue(error!!.message.contains("blank"))
+        assertTrue(error!!.message.contains("为空"))
     }
 
     @Test

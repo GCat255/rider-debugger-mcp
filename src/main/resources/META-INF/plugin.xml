@@ -49,19 +49,19 @@
         <!-- Tool window toolbar actions -->
         <action id="DebuggerMcpServer.Refresh"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.RefreshAction"
-                text="Refresh"
-                description="Refresh bridge status and history"/>
+                text="刷新"
+                description="刷新调试桥状态与调用历史"/>
         <action id="DebuggerMcpServer.CopyServerUrl"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.CopyServerUrlAction"
-                text="Copy URL"
-                description="Copy the debugger HTTP bridge URL to clipboard"/>
+                text="复制地址"
+                description="将调试桥 HTTP 地址复制到剪贴板"/>
         <action id="DebuggerMcpServer.ClearHistory"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.ClearHistoryAction"
-                text="Clear History"
-                description="Clear command history"/>
+                text="清空历史"
+                description="清空命令调用历史"/>
         <action id="DebuggerMcpServer.ExportHistory"
                 class="com.github.hechtcarmel.jetbrainsdebuggermcpplugin.actions.ExportHistoryAction"
-                text="Export History"
-                description="Export command history to file"/>
+                text="导出历史"
+                description="将命令调用历史导出为文件"/>
     </actions>
 </idea-plugin>

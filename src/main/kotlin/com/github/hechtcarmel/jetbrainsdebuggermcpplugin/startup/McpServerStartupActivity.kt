@@ -44,7 +44,7 @@ class McpServerStartupActivity : ProjectActivity {
                         .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                         .createNotification(
                             McpConstants.PLUGIN_NAME,
-                            "Debugger HTTP Bridge started at $serverUrl",
+                            "调试桥 HTTP 服务已启动：$serverUrl",
                             NotificationType.INFORMATION
                         )
                         .notify(project)
@@ -57,7 +57,7 @@ class McpServerStartupActivity : ProjectActivity {
                 .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                 .createNotification(
                     McpConstants.PLUGIN_NAME,
-                    "Error: ${e.message ?: "Unknown error"}",
+                    "启动失败：${e.message ?: "未知错误"}",
                     NotificationType.ERROR
                 )
                 .notify(project)

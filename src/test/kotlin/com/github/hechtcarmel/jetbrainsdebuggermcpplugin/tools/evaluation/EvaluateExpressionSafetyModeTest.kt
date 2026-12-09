@@ -22,17 +22,17 @@ class EvaluateExpressionSafetyModeTest {
 
     @Test
     fun `labels are suitable for settings UI`() {
-        assertEquals("Unrestricted", EvaluateExpressionSafetyMode.UNRESTRICTED.toString())
-        assertEquals("Default blocklist", EvaluateExpressionSafetyMode.DEFAULT_BLOCKLIST.toString())
-        assertEquals("Read-only", EvaluateExpressionSafetyMode.READ_ONLY.toString())
+        assertEquals("无限制", EvaluateExpressionSafetyMode.UNRESTRICTED.toString())
+        assertEquals("默认黑名单", EvaluateExpressionSafetyMode.DEFAULT_BLOCKLIST.toString())
+        assertEquals("只读模式", EvaluateExpressionSafetyMode.READ_ONLY.toString())
     }
 
     @Test
     fun `settings explanations make restrictions clear`() {
-        assertTrue(EvaluateExpressionSafetyMode.UNRESTRICTED.explanation.contains("No plugin-side filtering"))
-        assertTrue(EvaluateExpressionSafetyMode.DEFAULT_BLOCKLIST.explanation.contains("process execution"))
-        assertTrue(EvaluateExpressionSafetyMode.DEFAULT_BLOCKLIST.explanation.contains("custom regex"))
-        assertTrue(EvaluateExpressionSafetyMode.READ_ONLY.explanation.contains("assignments"))
-        assertTrue(EvaluateExpressionSafetyMode.READ_ONLY.explanation.contains("method calls"))
+        assertTrue(EvaluateExpressionSafetyMode.UNRESTRICTED.explanation.contains("不做插件侧过滤"))
+        assertTrue(EvaluateExpressionSafetyMode.DEFAULT_BLOCKLIST.explanation.contains("进程执行"))
+        assertTrue(EvaluateExpressionSafetyMode.DEFAULT_BLOCKLIST.explanation.contains("自定义正则"))
+        assertTrue(EvaluateExpressionSafetyMode.READ_ONLY.explanation.contains("赋值"))
+        assertTrue(EvaluateExpressionSafetyMode.READ_ONLY.explanation.contains("方法调用"))
     }
 }

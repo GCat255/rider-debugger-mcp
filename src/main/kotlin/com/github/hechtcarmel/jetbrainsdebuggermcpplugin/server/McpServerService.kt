@@ -78,7 +78,7 @@ class McpServerService(@Suppress("unused") private val coroutineScope: Coroutine
                 startResult
             }
             is DebuggerHttpServer.StartResult.PortInUse -> {
-                serverError = ServerError("Port $port is already in use", port)
+                serverError = ServerError("端口 $port 已被占用", port)
                 showPortInUseNotification(port)
                 startResult
             }
@@ -128,11 +128,11 @@ class McpServerService(@Suppress("unused") private val coroutineScope: Coroutine
             NotificationGroupManager.getInstance()
                 .getNotificationGroup(McpConstants.NOTIFICATION_GROUP_ID)
                 .createNotification(
-                    "Debugger Bridge Error",
-                    "Port $port is already in use. Please choose a different port in Settings.",
+                    "调试桥错误",
+                    "端口 $port 已被占用，请在设置中更换其他端口。",
                     NotificationType.ERROR
                 )
-                .addAction(object : NotificationAction("Open Settings") {
+                .addAction(object : NotificationAction("打开设置") {
                     override fun actionPerformed(e: AnActionEvent, notification: Notification) {
                         ShowSettingsUtil.getInstance().showSettingsDialog(null, McpSettingsConfigurable::class.java)
                         notification.expire()

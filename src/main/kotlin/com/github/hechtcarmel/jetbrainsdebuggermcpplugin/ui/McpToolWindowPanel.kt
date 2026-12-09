@@ -35,6 +35,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.swing.*
 
+private fun CommandStatus.displayLabel(): String = when (this) {
+    CommandStatus.SUCCESS -> "成功"
+    CommandStatus.ERROR -> "失败"
+    CommandStatus.PENDING -> "执行中"
+}
+
 class McpToolWindowPanel(
     private val project: Project
 ) : JBPanel<McpToolWindowPanel>(BorderLayout()), Disposable, CommandHistoryListener, ServerStatusListener {
@@ -113,34 +119,34 @@ class McpToolWindowPanel(
 
     private fun showCommandDetails(entry: CommandEntry) {
         val sb = StringBuilder()
-        sb.appendLine("Tool: ${entry.toolName}")
-        sb.appendLine("Status: ${entry.status}")
-        sb.appendLine("Timestamp: ${entry.timestamp}")
-        entry.durationMs?.let { sb.appendLine("Duration: ${it}ms") }
+        sb.appendLine("工具: ${entry.toolName}")
+        sb.appendLine("状态: ${entry.status.displayLabel()}")
+        sb.appendLine("时间: ${entry.timestamp}")
+        entry.durationMs?.let { sb.appendLine("耗时: ${it}ms") }
         sb.appendLine()
-        sb.appendLine("Parameters:")
+        sb.appendLine("参数:")
         sb.appendLine(entry.parameters.toString())
         sb.appendLine()
 
         if (entry.error != null) {
-            sb.appendLine("Error:")
+            sb.appendLine("错误:")
             sb.appendLine(entry.error)
             sb.appendLine()
         }
 
         if (entry.result != null) {
-            sb.appendLine("Result:")
+            sb.appendLine("结果:")
             sb.appendLine(entry.result)
         }
 
         if (entry.error == null && entry.result == null && entry.status == CommandStatus.ERROR) {
-            sb.appendLine("Error: (no details available)")
+            sb.appendLine("错误: （无详细信息）")
         }
 
         entry.affectedFiles?.let { files ->
             if (files.isNotEmpty()) {
                 sb.appendLine()
-                sb.appendLine("Affected Files:")
+                sb.appendLine("影响的文件:")
                 files.forEach { sb.appendLine("  - $it") }
             }
         }
@@ -204,7 +210,7 @@ class ServerStatusPanel(private val project: Project) : JBPanel<ServerStatusPane
 
         projectLabel = JBLabel()
 
-        settingsLink = JBLabel("Open Settings").apply {
+        settingsLink = JBLabel("打开设置").apply {
             foreground = JBColor.BLUE
             cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
             isVisible = false
@@ -214,10 +220,10 @@ class ServerStatusPanel(private val project: Project) : JBPanel<ServerStatusPane
                         .showSettingsDialog(project, McpSettingsConfigurable::class.java)
                 }
                 override fun mouseEntered(e: MouseEvent) {
-                    text = "<html><u>Open Settings</u></html>"
+                    text = "<html><u>打开设置</u></html>"
                 }
                 override fun mouseExited(e: MouseEvent) {
-                    text = "Open Settings"
+                    text = "打开设置"
                 }
             })
         }
@@ -240,13 +246,13 @@ class ServerStatusPanel(private val project: Project) : JBPanel<ServerStatusPane
             val error = mcpService?.getServerError()
 
             if (mcpService == null) {
-                statusLabel.text = "Bridge Stopped"
+                statusLabel.text = "调试桥已停止"
                 statusLabel.foreground = JBColor.GRAY
                 urlLabel.text = ""
                 settingsLink.isVisible = true
                 projectLabel.text = ""
             } else if (error != null) {
-                statusLabel.text = "Bridge Error"
+                statusLabel.text = "调试桥异常"
                 statusLabel.foreground = JBColor.RED
                 urlLabel.text = error.message
                 urlLabel.foreground = JBColor.RED
@@ -254,21 +260,21 @@ class ServerStatusPanel(private val project: Project) : JBPanel<ServerStatusPane
                 projectLabel.text = ""
             } else if (mcpService.isServerRunning()) {
                 val url = mcpService.getServerUrl()
-                statusLabel.text = "Bridge Running"
+                statusLabel.text = "调试桥运行中"
                 statusLabel.foreground = JBColor(0x59A869, 0x59A869)
                 urlLabel.text = url ?: ""
                 urlLabel.foreground = JBColor.BLUE
                 settingsLink.isVisible = false
-                projectLabel.text = "| Project: ${project.name}"
+                projectLabel.text = "| 当前项目: ${project.name}"
             } else {
-                statusLabel.text = "Bridge Stopped"
+                statusLabel.text = "调试桥已停止"
                 statusLabel.foreground = JBColor.GRAY
                 urlLabel.text = ""
                 settingsLink.isVisible = true
                 projectLabel.text = ""
             }
         } catch (e: Exception) {
-            statusLabel.text = "Bridge Error"
+            statusLabel.text = "调试桥异常"
             statusLabel.foreground = JBColor.RED
             urlLabel.text = e.message ?: ""
             urlLabel.foreground = JBColor.RED
@@ -312,7 +318,7 @@ class CommandListCellRenderer : ListCellRenderer<CommandEntry> {
         toolNameLabel.text = value.toolName
         toolNameLabel.font = toolNameLabel.font.deriveFont(Font.BOLD)
 
-        statusLabel.text = value.status.name
+        statusLabel.text = value.status.displayLabel()
         statusLabel.foreground = when (value.status) {
             CommandStatus.SUCCESS -> JBColor(0x59A869, 0x59A869)
             CommandStatus.ERROR -> JBColor(0xE05555, 0xE05555)
@@ -335,26 +341,44 @@ class FilterToolbar(
     private val onFilterChanged: (CommandFilter) -> Unit
 ) : JBPanel<FilterToolbar>(FlowLayout(FlowLayout.LEFT, 8, 4)) {
 
+    private companion object {
+        const val ALL_TOOLS_LABEL = "全部"
+    }
+
+    private data class StatusFilterOption(
+        val status: CommandStatus?,
+        val label: String
+    ) {
+        override fun toString(): String = label
+    }
+
     private val toolNameComboBox: JComboBox<String>
-    private val statusComboBox: JComboBox<String>
+    private val statusComboBox: JComboBox<StatusFilterOption>
     private val searchField: SearchTextField
 
     init {
         border = JBUI.Borders.empty(4, 8)
 
-        add(JBLabel("Tool:"))
+        add(JBLabel("工具:"))
         toolNameComboBox = JComboBox(getToolNames()).apply {
             addActionListener { notifyFilterChanged() }
         }
         add(toolNameComboBox)
 
-        add(JBLabel("Status:"))
-        statusComboBox = JComboBox(arrayOf("All", "SUCCESS", "ERROR", "PENDING")).apply {
+        add(JBLabel("状态:"))
+        statusComboBox = JComboBox(
+            arrayOf(
+                StatusFilterOption(null, "全部"),
+                StatusFilterOption(CommandStatus.SUCCESS, "成功"),
+                StatusFilterOption(CommandStatus.ERROR, "失败"),
+                StatusFilterOption(CommandStatus.PENDING, "执行中")
+            )
+        ).apply {
             addActionListener { notifyFilterChanged() }
         }
         add(statusComboBox)
 
-        add(JBLabel("Search:"))
+        add(JBLabel("搜索:"))
         searchField = SearchTextField().apply {
             textEditor.columns = 15
             addDocumentListener(object : com.intellij.ui.DocumentAdapter() {
@@ -372,17 +396,17 @@ class FilterToolbar(
         val toolNames = ApplicationManager.getApplication().serviceIfCreated<McpServerService>()
             ?.getToolRegistry()?.getAllTools()?.map { it.name }
             .orEmpty()
-        return (listOf("All") + toolNames).toTypedArray()
+        return (listOf(ALL_TOOLS_LABEL) + toolNames).toTypedArray()
     }
 
     private fun notifyFilterChanged() {
         val toolName = toolNameComboBox.selectedItem as? String
-        val status = statusComboBox.selectedItem as? String
+        val statusOption = statusComboBox.selectedItem as? StatusFilterOption
         val searchText = searchField.text.takeIf { it.isNotBlank() }
 
         val filter = CommandFilter(
-            toolName = if (toolName == "All") null else toolName,
-            status = if (status == "All") null else CommandStatus.valueOf(status!!),
+            toolName = if (toolName == null || toolName == ALL_TOOLS_LABEL) null else toolName,
+            status = statusOption?.status,
             searchText = searchText
         )
         onFilterChanged(filter)
