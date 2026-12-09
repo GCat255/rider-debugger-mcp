@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [5.5.3] - 2026-12-09
+
+### Changed
+
+- 全面汉化 Rider Debugger Bridge 插件设置页、工具窗口、工具栏动作、弹窗及气泡通知文案。
+
 ## [5.5.2] - 2026-11-22
 
 ### Fixed
@@ -323,7 +329,8 @@
 - MCP protocol version 2024-11-05
 - Compatible with all JetBrains IDEs that support XDebugger (IntelliJ IDEA, PyCharm, WebStorm, GoLand, PhpStorm, RubyMine, CLion, Rider, Android Studio)
 
-[Unreleased]: https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin/compare/5.5.2...HEAD
+[Unreleased]: https://github.com/GCat255/rider-debugger-mcp/compare/v5.5.3...HEAD
+[5.5.3]: https://github.com/GCat255/rider-debugger-mcp/compare/v5.5.2...v5.5.3
 [5.5.2]: https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin/compare/5.5.1...5.5.2
 [5.5.1]: https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin/compare/5.5.0...5.5.1
 [5.5.0]: https://github.com/hechtcarmel/jetbrains-debugger-mcp-plugin/compare/5.4.0...5.5.0
