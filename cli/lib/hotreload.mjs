@@ -3,6 +3,7 @@ import path from 'node:path';
 import { BridgeClientError } from './client.mjs';
 
 const DEFAULT_PLAYTEST_PORT = 13100;
+export const DEFAULT_SYNC_TIMEOUT_SEC = 180;
 
 export function resolvePlaytestUrl(opts = {}) {
     if (opts.playtestUrl) {
@@ -147,7 +148,27 @@ export async function inspectHotReloadForFile(filePath, { playtestUrl, projectPa
     return checkPdbMtimeFallback(filePath, projectPath) || { detected: false, dirty: false };
 }
 
-export async function syncHotReloadAndWait({ playtestUrl, resumePlayMode = false, timeoutSec = 45 } = {}) {
+export async function fetchUnityPlaytestConsole({ playtestUrl, lines = 50, all = true, level = 'all' } = {}) {
+    const baseUrl = resolvePlaytestUrl({ playtestUrl });
+    try {
+        const res = await fetchJson(
+            `${baseUrl}/console?all=${all ? 1 : 0}&level=${encodeURIComponent(level)}`,
+            { timeoutMs: 3000 }
+        );
+        const allLogs = Array.isArray(res.logs) ? res.logs : [];
+        const limit = Number.isInteger(lines) && lines > 0 ? lines : 50;
+        return {
+            source: 'unity-playtest',
+            url: baseUrl,
+            totalBuffered: res.totalBuffered ?? allLogs.length,
+            logs: allLogs.slice(-limit),
+        };
+    } catch {
+        return null;
+    }
+}
+
+export async function syncHotReloadAndWait({ playtestUrl, resumePlayMode = false, timeoutSec = DEFAULT_SYNC_TIMEOUT_SEC } = {}) {
     const baseUrl = resolvePlaytestUrl({ playtestUrl });
     const deadline = Date.now() + Math.max(5, timeoutSec) * 1000;
 
@@ -169,9 +190,9 @@ export async function syncHotReloadAndWait({ playtestUrl, resumePlayMode = false
 
     while (Date.now() < deadline) {
         try {
-            const status = await fetchJson(`${baseUrl}/status`, { timeoutMs: 800 });
+            const status = await fetchJson(`${baseUrl}/status`, { timeoutMs: 3000 });
             if (!status.hasPendingUnityCompilation && !status.hasHotReloadDirtyPatches) {
-                const hr = await fetchJson(`${baseUrl}/hotreload`, { timeoutMs: 800 });
+                const hr = await fetchJson(`${baseUrl}/hotreload`, { timeoutMs: 3000 });
                 if (!hr.isWaitingForUnityCompilation && !hr.hasPendingUnityCompilation) {
                     if (!resumePlayMode || status.isPlaying) {
                         return { ok: true, status, hotreload: hr, triggerRes };
@@ -181,7 +202,7 @@ export async function syncHotReloadAndWait({ playtestUrl, resumePlayMode = false
         } catch {
             // Expected while Unity Editor is performing Domain Reload.
         }
-        await sleep(350);
+        await sleep(500);
     }
 
     throw new BridgeClientError(

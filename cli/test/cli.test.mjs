@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { RiderBridgeClient, BridgeClientError } from '../lib/client.mjs';
 import { dispatchCommand, extractGlobalArgs, splitFileLine } from '../lib/commands.mjs';
+import { DEFAULT_SYNC_TIMEOUT_SEC } from '../lib/hotreload.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -211,6 +212,15 @@ test('hot-reload awareness warns on dirty scripts, supports bp set --sync, bp re
             }));
             return;
         }
+        if (req.method === 'GET' && req.url.startsWith('/console')) {
+            res.end(JSON.stringify({
+                totalBuffered: 2,
+                logs: [
+                    { seq: 101, timestamp: '19:14:11.226', level: 'Log', message: 'hit_ok' },
+                ],
+            }));
+            return;
+        }
         res.statusCode = 404;
         res.end('{}');
     });
@@ -273,6 +283,14 @@ test('hot-reload awareness warns on dirty scripts, supports bp set --sync, bp re
             res.end(JSON.stringify({ ok: true, tool: 'list_breakpoints', data: payload }));
             return;
         }
+        if (req.method === 'POST' && req.url === '/call/get_console_output') {
+            res.end(JSON.stringify({
+                ok: false,
+                tool: 'get_console_output',
+                error: 'Console output is not available as text for this debugger (com.jetbrains.rider.debugger.RiderDebugDisabledExecutionConsole)',
+            }));
+            return;
+        }
         res.statusCode = 404;
         res.end(JSON.stringify({ ok: false, error: 'Not found' }));
     });
@@ -307,6 +325,12 @@ test('hot-reload awareness warns on dirty scripts, supports bp set --sync, bp re
         assert.match(rebindOut.text, /Rebound 1 breakpoint/);
         const bpSyncOut = await dispatchCommand(client, globals, ['bp', 'sync', '--resume-play']);
         assert.match(bpSyncOut.text, /Synced Unity PDB \(PlayMode: ON\)/);
+
+        // 5. console falls back to unity-playtest /console on RiderDebugDisabledExecutionConsole & timeout default
+        assert.equal(DEFAULT_SYNC_TIMEOUT_SEC, 180);
+        const consoleOut = await dispatchCommand(client, globals, ['console', '--lines', '10']);
+        assert.match(consoleOut.text, /Fallback: Unity Console via unity-playtest/);
+        assert.match(consoleOut.text, /\[101\] 19:14:11\.226 Log: hit_ok/);
     } finally {
         playtestServer.close();
         mockBridgeServer.close();

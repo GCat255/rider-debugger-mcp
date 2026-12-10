@@ -1,6 +1,12 @@
 import { BridgeClientError } from './client.mjs';
 import { formatCompactResult, formatHealth, formatToolsList, parseToolPayload } from './format.mjs';
-import { inspectHotReloadForFile, resolvePlaytestUrl, syncHotReloadAndWait } from './hotreload.mjs';
+import {
+    DEFAULT_SYNC_TIMEOUT_SEC,
+    fetchUnityPlaytestConsole,
+    inspectHotReloadForFile,
+    resolvePlaytestUrl,
+    syncHotReloadAndWait,
+} from './hotreload.mjs';
 
 const GLOBAL_VALUE_FLAGS = new Map([
     ['--host', 'host'],
@@ -40,10 +46,10 @@ Commands:
   status [--frames N] [--context N] [--no-vars] [--no-source]
   console [--lines N] [--offset N] [--max-chars N]
   bp list [--file <substr>]              List breakpoints
-  bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all|thread|none] [--temp] [--disabled] [--sync] [--resume-play] [--no-hotreload-check]
+  bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all|thread|none] [--temp] [--disabled] [--sync] [--resume-play] [--timeout <sec>] [--no-hotreload-check]
   bp rm <id|file:line>                   Remove breakpoint by ID or file:line
   bp rebind [--file <path>]              Refresh disk files & rebind enabled line breakpoints
-  bp sync [--file <path>] [--resume-play] [--timeout <sec>]  Recompile Unity hot-reload PDBs & rebind all breakpoints
+  bp sync [--file <path>] [--resume-play] [--timeout <sec>]  Recompile Unity hot-reload PDBs & rebind all breakpoints (default timeout 180s)
   wait [--timeout <sec>] [--bp <ids>]    Wait until debug session pauses (default 30s)
   resume | pause                         Resume or pause execution
   step <over|into|out>                   Step execution
@@ -226,7 +232,35 @@ export async function dispatchCommand(client, globals, tokens) {
         if (flags['--lines'] !== undefined) args.lines = parseOptionalInt(flags['--lines'], '--lines');
         if (flags['--offset'] !== undefined) args.offset = parseOptionalInt(flags['--offset'], '--offset');
         if (flags['--max-chars'] !== undefined) args.max_chars = parseOptionalInt(flags['--max-chars'], '--max-chars');
-        return renderTool('console', await client.callTool('get_console_output', args), globals);
+        try {
+            return renderTool('console', await client.callTool('get_console_output', args), globals);
+        } catch (err) {
+            const msg = String(err?.message || '');
+            if (!msg.includes('RiderDebugDisabledExecutionConsole') && !msg.includes('Console output is not available as text')) {
+                throw err;
+            }
+            const playtestUrl = resolvePlaytestUrl({ playtestUrl: globals.playtestUrl ?? client.playtestUrl });
+            const fb = await fetchUnityPlaytestConsole({
+                playtestUrl,
+                lines: args.lines ?? 50,
+                all: true,
+            });
+            if (!fb) {
+                throw new BridgeClientError(
+                    `${msg}. Unity Playtest bridge at ${playtestUrl} is offline; start UnityPlaytest or run "unity-playtest console".`,
+                    { exitCode: 1 }
+                );
+            }
+            if (globals.json) {
+                return { text: JSON.stringify(fb, null, 2), raw: fb };
+            }
+            const linesOut = fb.logs.map((l) => `[${l.seq}] ${l.timestamp} ${l.level}: ${l.message}`);
+            const bodyText = linesOut.length > 0 ? linesOut.join('\n') : '(no logs)';
+            return {
+                text: `[Fallback: Unity Console via unity-playtest (Rider Unity Attach disables IDE console)]\n${bodyText}`,
+                raw: fb,
+            };
+        }
     }
 
     if (cmd === 'bp') {
@@ -248,7 +282,7 @@ export async function dispatchCommand(client, globals, tokens) {
         }
         if (sub === 'set') {
             const { positionals, flags } = parseSubOptions(bpTail, {
-                valueFlags: ['--cond', '--log', '--suspend'],
+                valueFlags: ['--cond', '--log', '--suspend', '--timeout'],
                 boolFlags: ['--temp', '--disabled', '--sync', '--resume-play', '--no-hotreload-check'],
             });
             const target = positionals[0];
@@ -267,6 +301,9 @@ export async function dispatchCommand(client, globals, tokens) {
 
             const playtestUrl = resolvePlaytestUrl({ playtestUrl: globals.playtestUrl ?? client.playtestUrl });
             const shouldAutoSync = Boolean(flags['--sync']) || process.env.RIDER_DBG_AUTO_SYNC_HOTRELOAD === '1';
+            const timeoutSec = flags['--timeout'] !== undefined
+                ? parseOptionalInt(flags['--timeout'], '--timeout')
+                : DEFAULT_SYNC_TIMEOUT_SEC;
             let hotReloadCheck = null;
             let syncedHotReload = false;
 
@@ -279,6 +316,7 @@ export async function dispatchCommand(client, globals, tokens) {
                     await syncHotReloadAndWait({
                         playtestUrl,
                         resumePlayMode: Boolean(flags['--resume-play']),
+                        timeoutSec,
                     });
                     syncedHotReload = true;
                 }
@@ -318,7 +356,9 @@ export async function dispatchCommand(client, globals, tokens) {
                 boolFlags: ['--resume-play'],
             });
             const playtestUrl = resolvePlaytestUrl({ playtestUrl: globals.playtestUrl ?? client.playtestUrl });
-            const timeoutSec = flags['--timeout'] !== undefined ? parseOptionalInt(flags['--timeout'], '--timeout') : 45;
+            const timeoutSec = flags['--timeout'] !== undefined
+                ? parseOptionalInt(flags['--timeout'], '--timeout')
+                : DEFAULT_SYNC_TIMEOUT_SEC;
             const syncInfo = await syncHotReloadAndWait({
                 playtestUrl,
                 resumePlayMode: Boolean(flags['--resume-play']),

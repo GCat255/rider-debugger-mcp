@@ -83,13 +83,13 @@ Copy-Item ".\skill\SKILL.md" "$HOME\.agents\skills\rider-debugger\SKILL.md" -For
 
 ### 流程 A：非挂起日志点（Tracepoint，Unity 调试首选）
 
-使用 `--log` 时，`rider-dbg` 会默认设置 `suspend_policy=none`，命中代码行时仅打印求值结果而不暂停程序，避免 Unity 主线程被冻住导致 `unity-playtest` 或 `unityMCP` 超时。
+使用 `--log` 时，`rider-dbg` 会默认设置 `suspend_policy=none`，命中代码行时仅打印求值结果而不暂停程序，避免 Unity 主线程被冻住导致 `unity-playtest` 或 `unityMCP` 超时。在 `Attach to Unity Editor` 模式下，`console` 会自动回退读取 `unity-playtest /console` 获取 Unity Console 输出；另外注意 Rider 将 `--log` 按 C# 表达式求值，纯文本应传 `'"hit"'`，插值应传 `$"hp={hp}"`。
 
 ```powershell
 # 1. 设置非挂起日志点（支持 Windows 盘符路径）
-rider-dbg --project "C:/Path/To/YourProject" bp set "C:\Path\To\YourProject\Assets\Scripts\Player.cs:42" --log "hp={hp}, state={currentState}"
+rider-dbg --project "C:/Path/To/YourProject" bp set "C:\Path\To\YourProject\Assets\Scripts\Player.cs:42" --log '$"hp={hp}, state={currentState}"'
 
-# 2. 触发游戏逻辑后，读取调试控制台输出
+# 2. 触发游戏逻辑后，读取调试控制台输出（Unity Attach 下自动回退读 unity-playtest）
 rider-dbg --project "C:/Path/To/YourProject" console --lines 100
 
 # 3. 排查完毕后移除日志点
@@ -147,7 +147,7 @@ rider-dbg --project "C:/Path/To/YourProject" resume
 | **断点管理** | `bp list [--file <substr>]` | 列出全部或指定文件子串的断点（含真实验证状态） |
 | | `bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all\|thread\|none] [--temp] [--sync] [--resume-play]` | 新增行断点/日志点（`--sync` 可先刷齐 Unity 热重载 PDB） |
 | | `bp rm <id\|file:line>` | 按断点 ID 或 `文件:行号` 删除断点 |
-| | `bp rebind [--file <path>]` / `bp sync [--resume-play]` | 刷新文件并重绑断点 / 一键重编译 Unity PDB 后重绑 |
+| | `bp rebind [--file <path>]` / `bp sync [--resume-play] [--timeout 180]` | 刷新文件并重绑断点 / 一键重编译 Unity PDB 后重绑 |
 | **执行控制** | `wait [--timeout <sec>] [--bp <ids>]` | 事件驱动等待断点/暂停命中 |
 | | `resume` / `pause` | 继续运行或暂停会话 |
 | | `step <over\|into\|out>` / `run-to <file>:<line>` | 单步步过/步入/步出或运行到指定行 |
