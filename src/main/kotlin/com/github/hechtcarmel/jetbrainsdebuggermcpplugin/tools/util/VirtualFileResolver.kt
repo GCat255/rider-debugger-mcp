@@ -22,7 +22,7 @@ object VirtualFileResolver {
 
     private const val URL_SCHEME_SEPARATOR = "://"
 
-    fun resolve(filePath: String): VirtualFile? {
+    fun resolve(filePath: String, refresh: Boolean = false): VirtualFile? {
         val normalized = FileUtil.toSystemIndependentName(filePath.trim())
         if (normalized.isEmpty()) return null
         return when {
@@ -32,6 +32,11 @@ object VirtualFileResolver {
             normalized.contains(JarFileSystem.JAR_SEPARATOR) ->
                 JarFileSystem.getInstance().findFileByPath(normalized)
                     ?: JarFileSystem.getInstance().refreshAndFindFileByPath(normalized)
+
+            refresh ->
+                LocalFileSystem.getInstance().refreshAndFindFileByPath(normalized)?.also { file ->
+                    file.refresh(false, false)
+                }
 
             else ->
                 LocalFileSystem.getInstance().findFileByPath(normalized)

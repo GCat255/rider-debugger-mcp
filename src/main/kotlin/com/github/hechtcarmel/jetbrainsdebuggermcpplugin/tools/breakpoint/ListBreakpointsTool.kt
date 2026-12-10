@@ -41,7 +41,7 @@ class ListBreakpointsTool : AbstractMcpTool() {
         val allBreakpoints = breakpointManager.allBreakpoints
 
         val breakpointInfos = allBreakpoints.map { breakpoint ->
-            createBreakpointInfo(breakpoint)
+            createBreakpointInfo(project, breakpoint)
         }
 
         return createJsonResult(BreakpointListResult(
@@ -51,9 +51,10 @@ class ListBreakpointsTool : AbstractMcpTool() {
         ))
     }
 
-    private fun createBreakpointInfo(breakpoint: XBreakpoint<*>): BreakpointInfo {
+    private fun createBreakpointInfo(project: Project, breakpoint: XBreakpoint<*>): BreakpointInfo {
         val isLineBreakpoint = breakpoint is XLineBreakpoint<*>
         val lineBreakpoint = breakpoint as? XLineBreakpoint<*>
+        val verification = lineBreakpoint?.let { BreakpointVerificationInspector.inspect(project, it) }
 
         return BreakpointInfo(
             id = StableObjectIds.idFor(breakpoint),
@@ -72,7 +73,9 @@ class ListBreakpointsTool : AbstractMcpTool() {
             temporary = lineBreakpoint?.isTemporary ?: false,
             exceptionClass = if (!isLineBreakpoint) breakpoint.type.id else null,
             caught = null,
-            uncaught = null
+            uncaught = null,
+            verified = verification?.verified,
+            verificationMessage = verification?.message
         )
     }
 }

@@ -108,7 +108,7 @@ test('dispatchCommand maps breakpoints, logpoint default none, rm by file:line, 
         const toolsOut = await dispatchCommand(client, globals, ['tools']);
         assert.match(toolsOut.text, /evaluate_expression \[disabled\]/);
 
-        await dispatchCommand(client, globals, ['bp', 'set', 'C:\\Repo\\Player.cs:42', '--log', 'hp={hp}']);
+        await dispatchCommand(client, globals, ['bp', 'set', 'C:\\Repo\\Player.cs:42', '--log', 'hp={hp}', '--no-hotreload-check']);
         const setCall = mock.calls.at(-1);
         assert.equal(setCall.url, '/call/set_breakpoint');
         assert.equal(setCall.body.file_path, 'C:\\Repo\\Player.cs');
@@ -158,4 +158,157 @@ test('CLI binary runs end-to-end with --json and reports offline connection erro
         execFileAsync(process.execPath, [CLI_BIN, '--port', String(mock.port), 'ping']),
         (err) => err.code === 2 && /Cannot connect to Rider Debugger Bridge/.test(err.stderr)
     );
+});
+
+test('hot-reload awareness warns on dirty scripts, supports bp set --sync, bp rebind, and bp sync', async () => {
+    let recompiled = false;
+    let rebindCalled = false;
+    const playtestCalls = [];
+    const playtestServer = http.createServer(async (req, res) => {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const bodyRaw = Buffer.concat(chunks).toString('utf8');
+        const body = bodyRaw ? JSON.parse(bodyRaw) : {};
+        playtestCalls.push({ method: req.method, url: req.url, body });
+
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'GET' && req.url === '/status') {
+            res.end(JSON.stringify({
+                isEnabled: true,
+                isPlaying: true,
+                hasHotReloadDirtyPatches: !recompiled,
+                hasPendingUnityCompilation: false,
+            }));
+            return;
+        }
+        if (req.method === 'GET' && req.url === '/hotreload') {
+            res.end(JSON.stringify({
+                isInstalled: true,
+                isWatching: true,
+                status: recompiled ? '正在监听 C# 脚本' : '已热重载',
+                hasPendingUnityCompilation: false,
+                isWaitingForUnityCompilation: false,
+                dirtyAssemblies: recompiled ? [] : ['Assembly-CSharp'],
+                changedScripts: recompiled ? [] : ['Assets/Scripts/Player.cs'],
+                recentTimeline: recompiled
+                    ? []
+                    : [{ time: '12:00:00', assembly: 'Assembly-CSharp', outcome: '已热重载', scripts: ['Assets/Scripts/Player.cs'], methods: [] }],
+            }));
+            return;
+        }
+        if (req.method === 'POST' && req.url === '/hotreload') {
+            if (body.command === 'recompile') {
+                recompiled = true;
+            }
+            res.end(JSON.stringify({
+                isInstalled: true,
+                isWatching: true,
+                status: '正在等待 Unity 重编译',
+                hasPendingUnityCompilation: false,
+                isWaitingForUnityCompilation: false,
+                dirtyAssemblies: [],
+                changedScripts: [],
+            }));
+            return;
+        }
+        res.statusCode = 404;
+        res.end('{}');
+    });
+
+    const mockBridgeServer = http.createServer(async (req, res) => {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const bodyRaw = Buffer.concat(chunks).toString('utf8');
+        const body = bodyRaw ? JSON.parse(bodyRaw) : {};
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'POST' && req.url === '/call/set_breakpoint') {
+            const verified = recompiled || rebindCalled;
+            const payload = {
+                breakpointId: 'bp-hr-1',
+                status: 'set',
+                verified,
+                message: verified ? 'Breakpoint set at Player.cs:42' : 'Breakpoint set at Player.cs:42 (unverified)',
+                file: body.file_path,
+                line: body.line,
+                verificationMessage: verified ? null : 'PDB checksum mismatch',
+            };
+            res.end(JSON.stringify({ ok: true, tool: 'set_breakpoint', data: payload }));
+            return;
+        }
+        if (req.method === 'POST' && req.url === '/call/rebind_breakpoints') {
+            rebindCalled = true;
+            const payload = {
+                reboundCount: 1,
+                verifiedCount: 1,
+                unverifiedCount: 0,
+                breakpoints: [{
+                    id: 'bp-hr-1',
+                    type: 'line',
+                    file: 'C:/Repo/Assets/Scripts/Player.cs',
+                    line: 42,
+                    enabled: true,
+                    suspendPolicy: 'all',
+                    verified: true,
+                }],
+                message: 'Rebound 1 breakpoint(s): 1 verified, 0 unverified.',
+            };
+            res.end(JSON.stringify({ ok: true, tool: 'rebind_breakpoints', data: payload }));
+            return;
+        }
+        if (req.method === 'POST' && req.url === '/call/list_breakpoints') {
+            const payload = {
+                breakpoints: [{
+                    id: 'bp-hr-1',
+                    type: 'line',
+                    file: 'C:/Repo/Assets/Scripts/Player.cs',
+                    line: 42,
+                    enabled: true,
+                    suspendPolicy: 'all',
+                    verified: false,
+                    verificationMessage: 'Unbound in active session',
+                }],
+                totalCount: 1,
+                enabledCount: 1,
+            };
+            res.end(JSON.stringify({ ok: true, tool: 'list_breakpoints', data: payload }));
+            return;
+        }
+        res.statusCode = 404;
+        res.end(JSON.stringify({ ok: false, error: 'Not found' }));
+    });
+
+    await new Promise((resolve) => playtestServer.listen(0, '127.0.0.1', resolve));
+    await new Promise((resolve) => mockBridgeServer.listen(0, '127.0.0.1', resolve));
+    try {
+        const ptUrl = `http://127.0.0.1:${playtestServer.address().port}`;
+        const client = new RiderBridgeClient({ port: mockBridgeServer.address().port, playtestUrl: ptUrl });
+        const { globals } = extractGlobalArgs(['--playtest-url', ptUrl]);
+
+        // 1. Dirty hot-reload without --sync warns and reports UNVERIFIED
+        const warnOut = await dispatchCommand(client, globals, ['bp', 'set', 'C:/Repo/Assets/Scripts/Player.cs:42']);
+        assert.match(warnOut.text, /\[UNVERIFIED\]/);
+        assert.match(warnOut.text, /\[WARN\].*bp sync/);
+
+        // 2. bp list displays UNVERIFIED badge and reason
+        const listOut = await dispatchCommand(client, globals, ['bp', 'list']);
+        assert.match(listOut.text, /UNVERIFIED.*Unbound in active session/);
+
+        // 3. bp set --sync triggers recompile & sets verified breakpoint
+        const syncSetOut = await dispatchCommand(client, globals, ['bp', 'set', 'C:/Repo/Assets/Scripts/Player.cs:42', '--sync', '--resume-play']);
+        assert.match(syncSetOut.text, /\[VERIFIED\]/);
+        assert.match(syncSetOut.text, /\[SYNC\]/);
+        const recompileCall = playtestCalls.find((c) => c.method === 'POST' && c.url === '/hotreload');
+        assert.ok(recompileCall);
+        assert.equal(recompileCall.body.command, 'recompile');
+        assert.equal(recompileCall.body.isResumePlayMode, true);
+
+        // 4. bp rebind and bp sync execute cleanly
+        const rebindOut = await dispatchCommand(client, globals, ['bp', 'rebind']);
+        assert.match(rebindOut.text, /Rebound 1 breakpoint/);
+        const bpSyncOut = await dispatchCommand(client, globals, ['bp', 'sync', '--resume-play']);
+        assert.match(bpSyncOut.text, /Synced Unity PDB \(PlayMode: ON\)/);
+    } finally {
+        playtestServer.close();
+        mockBridgeServer.close();
+    }
 });

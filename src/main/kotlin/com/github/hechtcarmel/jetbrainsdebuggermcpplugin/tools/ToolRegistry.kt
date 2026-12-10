@@ -1,6 +1,7 @@
 package com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools
 
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.ListBreakpointsTool
+import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.RebindBreakpointsTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.RemoveBreakpointTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.breakpoint.SetBreakpointTool
 import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.evaluation.EvaluateTool
@@ -65,6 +66,7 @@ class ToolRegistry {
         register(ListBreakpointsTool())
         register(SetBreakpointTool())
         register(RemoveBreakpointTool())
+        register(RebindBreakpointsTool())
 
         // Execution Control Tools (P0)
         register(ResumeTool())

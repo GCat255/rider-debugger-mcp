@@ -144,9 +144,10 @@ rider-dbg --project "C:/Path/To/YourProject" resume
 | | `run <name> [--mode debug\|run]` | 启动指定配置 |
 | | `run-sessions` / `run-stop <id>` / `run-console <id>` | 查看、停止普通 Run 会话或读控制台 |
 | | `sessions` / `start <config>` / `stop` | 列出、启动或停止调试会话 |
-| **断点管理** | `bp list [--file <substr>]` | 列出全部或指定文件子串的断点 |
-| | `bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all\|thread\|none] [--temp]` | 新增行断点、条件断点或日志点 |
+| **断点管理** | `bp list [--file <substr>]` | 列出全部或指定文件子串的断点（含真实验证状态） |
+| | `bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all\|thread\|none] [--temp] [--sync] [--resume-play]` | 新增行断点/日志点（`--sync` 可先刷齐 Unity 热重载 PDB） |
 | | `bp rm <id\|file:line>` | 按断点 ID 或 `文件:行号` 删除断点 |
+| | `bp rebind [--file <path>]` / `bp sync [--resume-play]` | 刷新文件并重绑断点 / 一键重编译 Unity PDB 后重绑 |
 | **执行控制** | `wait [--timeout <sec>] [--bp <ids>]` | 事件驱动等待断点/暂停命中 |
 | | `resume` / `pause` | 继续运行或暂停会话 |
 | | `step <over\|into\|out>` / `run-to <file>:<line>` | 单步步过/步入/步出或运行到指定行 |

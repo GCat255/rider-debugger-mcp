@@ -1,5 +1,6 @@
 import { BridgeClientError } from './client.mjs';
 import { formatCompactResult, formatHealth, formatToolsList, parseToolPayload } from './format.mjs';
+import { inspectHotReloadForFile, resolvePlaytestUrl, syncHotReloadAndWait } from './hotreload.mjs';
 
 const GLOBAL_VALUE_FLAGS = new Map([
     ['--host', 'host'],
@@ -7,6 +8,7 @@ const GLOBAL_VALUE_FLAGS = new Map([
     ['--project', 'project'],
     ['--session', 'session'],
     ['--http-timeout', 'httpTimeoutMs'],
+    ['--playtest-url', 'playtestUrl'],
 ]);
 
 export const HELP_TEXT = `rider-dbg - CLI for Rider Debugger Bridge
@@ -20,6 +22,7 @@ Global Options:
   --project <path>       Target project root path (required when multiple projects open)
   --session <id>         Debug session ID (uses active/single session if omitted)
   --http-timeout <ms>    HTTP request timeout in ms (default: 15000)
+  --playtest-url <url>   Unity Playtest bridge URL (default: http://127.0.0.1:13100)
   --json                 Print raw JSON output
   -h, --help             Show this help
 
@@ -37,8 +40,10 @@ Commands:
   status [--frames N] [--context N] [--no-vars] [--no-source]
   console [--lines N] [--offset N] [--max-chars N]
   bp list [--file <substr>]              List breakpoints
-  bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all|thread|none] [--temp] [--disabled]
+  bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all|thread|none] [--temp] [--disabled] [--sync] [--resume-play] [--no-hotreload-check]
   bp rm <id|file:line>                   Remove breakpoint by ID or file:line
+  bp rebind [--file <path>]              Refresh disk files & rebind enabled line breakpoints
+  bp sync [--file <path>] [--resume-play] [--timeout <sec>]  Recompile Unity hot-reload PDBs & rebind all breakpoints
   wait [--timeout <sec>] [--bp <ids>]    Wait until debug session pauses (default 30s)
   resume | pause                         Resume or pause execution
   step <over|into|out>                   Step execution
@@ -244,10 +249,10 @@ export async function dispatchCommand(client, globals, tokens) {
         if (sub === 'set') {
             const { positionals, flags } = parseSubOptions(bpTail, {
                 valueFlags: ['--cond', '--log', '--suspend'],
-                boolFlags: ['--temp', '--disabled'],
+                boolFlags: ['--temp', '--disabled', '--sync', '--resume-play', '--no-hotreload-check'],
             });
             const target = positionals[0];
-            if (!target) throw new BridgeClientError('Usage: rider-dbg bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all|thread|none]');
+            if (!target) throw new BridgeClientError('Usage: rider-dbg bp set <file>:<line> [--cond <expr>] [--log <msg>] [--suspend all|thread|none] [--sync]');
             const { file, line } = splitFileLine(target);
             const args = { file_path: file, line };
             if (flags['--cond'] !== undefined) args.condition = flags['--cond'];
@@ -259,7 +264,79 @@ export async function dispatchCommand(client, globals, tokens) {
             }
             if (flags['--temp']) args.temporary = true;
             if (flags['--disabled']) args.enabled = false;
-            return renderTool('bp-set', await client.callTool('set_breakpoint', args), globals);
+
+            const playtestUrl = resolvePlaytestUrl({ playtestUrl: globals.playtestUrl ?? client.playtestUrl });
+            const shouldAutoSync = Boolean(flags['--sync']) || process.env.RIDER_DBG_AUTO_SYNC_HOTRELOAD === '1';
+            let hotReloadCheck = null;
+            let syncedHotReload = false;
+
+            if (!flags['--no-hotreload-check']) {
+                hotReloadCheck = await inspectHotReloadForFile(file, {
+                    playtestUrl,
+                    projectPath: globals.project ?? client.projectPath,
+                });
+                if (hotReloadCheck?.dirty && shouldAutoSync) {
+                    await syncHotReloadAndWait({
+                        playtestUrl,
+                        resumePlayMode: Boolean(flags['--resume-play']),
+                    });
+                    syncedHotReload = true;
+                }
+            }
+
+            let res = await client.callTool('set_breakpoint', args);
+            let payload = parseToolPayload(res);
+            if (syncedHotReload && payload && payload.verified === false) {
+                await client.callTool('rebind_breakpoints', { file_path: file });
+                const listRes = await client.callTool('list_breakpoints', {});
+                const listPayload = parseToolPayload(listRes);
+                const updatedBp = listPayload?.breakpoints?.find((b) => b.id === payload.breakpointId);
+                if (updatedBp && updatedBp.verified !== undefined) {
+                    payload.verified = updatedBp.verified;
+                    payload.verificationMessage = updatedBp.verificationMessage ?? null;
+                    res.data = payload;
+                }
+            }
+
+            const rendered = renderTool('bp-set', res, globals);
+            if (!globals.json && hotReloadCheck?.dirty && !syncedHotReload) {
+                rendered.text += `\n[WARN] ${hotReloadCheck.reason}. Run "rider-dbg bp sync" or pass "--sync" to refresh Unity PDBs.`;
+            } else if (syncedHotReload && !globals.json) {
+                rendered.text += '\n[SYNC] Unity Hot-Reload recompiled & PDB refreshed before setting breakpoint.';
+            }
+            return rendered;
+        }
+        if (sub === 'rebind') {
+            const { flags } = parseSubOptions(bpTail, { valueFlags: ['--file'] });
+            const args = {};
+            if (flags['--file']) args.file_path = flags['--file'];
+            return renderTool('bp-rebind', await client.callTool('rebind_breakpoints', args), globals);
+        }
+        if (sub === 'sync') {
+            const { flags } = parseSubOptions(bpTail, {
+                valueFlags: ['--file', '--timeout'],
+                boolFlags: ['--resume-play'],
+            });
+            const playtestUrl = resolvePlaytestUrl({ playtestUrl: globals.playtestUrl ?? client.playtestUrl });
+            const timeoutSec = flags['--timeout'] !== undefined ? parseOptionalInt(flags['--timeout'], '--timeout') : 45;
+            const syncInfo = await syncHotReloadAndWait({
+                playtestUrl,
+                resumePlayMode: Boolean(flags['--resume-play']),
+                timeoutSec,
+            });
+            const rebindArgs = {};
+            if (flags['--file']) rebindArgs.file_path = flags['--file'];
+            const rebindRes = await client.callTool('rebind_breakpoints', rebindArgs);
+            if (globals.json) {
+                const rebindData = parseToolPayload(rebindRes) || rebindRes;
+                const combined = { synced: true, playModeResumed: Boolean(syncInfo.status?.isPlaying), ...rebindData };
+                return { text: JSON.stringify(combined, null, 2), raw: combined };
+            }
+            const formatted = formatCompactResult('bp-rebind', rebindRes);
+            return {
+                text: `Synced Unity PDB (PlayMode: ${syncInfo.status?.isPlaying ? 'ON' : 'OFF'})\n${formatted}`,
+                raw: rebindRes,
+            };
         }
         if (sub === 'rm' || sub === 'remove') {
             const target = bpTail[0];
@@ -280,7 +357,7 @@ export async function dispatchCommand(client, globals, tokens) {
             }
             return renderTool('bp-rm', await client.callTool('remove_breakpoint', { breakpoint_id: breakpointId }), globals);
         }
-        throw new BridgeClientError('Usage: rider-dbg bp <list|set|rm> ...');
+        throw new BridgeClientError('Usage: rider-dbg bp <list|set|rm|rebind|sync> ...');
     }
 
     if (cmd === 'wait') {

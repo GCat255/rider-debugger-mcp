@@ -58,12 +58,32 @@ export function formatCompactResult(command, response) {
                 const flags = [
                     b.enabled ? 'on' : 'off',
                     b.suspendPolicy || 'all',
+                    b.verified === false ? 'UNVERIFIED' : null,
                     b.condition ? `cond=${b.condition}` : null,
                     b.logMessage ? `log=${b.logMessage}` : null,
                 ].filter(Boolean).join(', ');
-                return `${b.id} | ${loc} (${flags})`;
+                const msg = b.verified === false && b.verificationMessage ? ` — ${b.verificationMessage}` : '';
+                return `${b.id} | ${loc} (${flags})${msg}`;
             })
             .join('\n');
+    }
+
+    if (command === 'bp-set' && data.breakpointId) {
+        const badge = data.verified === false ? 'UNVERIFIED' : 'VERIFIED';
+        const reason = data.verified === false && data.verificationMessage ? ` (${data.verificationMessage})` : '';
+        return `${data.breakpointId} | ${data.file || '?'}:${data.line ?? '?'} [${badge}]${reason}`;
+    }
+
+    if (command === 'bp-rebind' && typeof data.reboundCount === 'number') {
+        const lines = [data.message || `Rebound ${data.reboundCount} breakpoint(s)`];
+        if (Array.isArray(data.breakpoints)) {
+            for (const b of data.breakpoints) {
+                const badge = b.verified === false ? 'UNVERIFIED' : 'VERIFIED';
+                const reason = b.verified === false && b.verificationMessage ? ` — ${b.verificationMessage}` : '';
+                lines.push(`  ${b.id} | ${b.file || '?'}:${b.line ?? '?'} [${badge}]${reason}`);
+            }
+        }
+        return lines.join('\n');
     }
 
     if (command === 'vars' && Array.isArray(data.variables)) {

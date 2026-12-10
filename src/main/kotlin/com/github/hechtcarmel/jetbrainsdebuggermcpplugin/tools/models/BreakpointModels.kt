@@ -21,7 +21,9 @@ data class BreakpointInfo(
     val temporary: Boolean = false,
     val exceptionClass: String? = null,
     val caught: Boolean? = null,
-    val uncaught: Boolean? = null
+    val uncaught: Boolean? = null,
+    val verified: Boolean? = null,
+    val verificationMessage: String? = null
 )
 
 /**
@@ -36,7 +38,22 @@ data class SetBreakpointResult(
     val verified: Boolean,
     val message: String,
     val file: String? = null,
-    val line: Int? = null
+    val line: Int? = null,
+    val verificationMessage: String? = null
+)
+
+/**
+ * Result of refreshing files and rebinding enabled line breakpoints.
+ *
+ * Returned by rebind_breakpoints tool.
+ */
+@Serializable
+data class RebindBreakpointsResult(
+    val reboundCount: Int,
+    val verifiedCount: Int,
+    val unverifiedCount: Int,
+    val breakpoints: List<BreakpointInfo>,
+    val message: String
 )
 
 /**

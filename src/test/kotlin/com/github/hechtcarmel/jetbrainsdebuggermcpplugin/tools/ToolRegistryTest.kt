@@ -138,10 +138,10 @@ class ToolRegistryTest {
     }
 
     @Test
-    fun `registerBuiltInTools registers exactly 27 tools`() {
+    fun `registerBuiltInTools registers exactly 28 tools`() {
         registry.registerBuiltInTools()
 
-        assertEquals(27, registry.getToolCount())
+        assertEquals(28, registry.getToolCount())
     }
 
     @Test
@@ -162,10 +162,11 @@ class ToolRegistryTest {
         assertNotNull(registry.getTool("get_debug_session_status"))
         assertNotNull(registry.getTool("get_console_output"))
 
-        // Breakpoint Tools (3)
+        // Breakpoint Tools (4)
         assertNotNull(registry.getTool("list_breakpoints"))
         assertNotNull(registry.getTool("set_breakpoint"))
         assertNotNull(registry.getTool("remove_breakpoint"))
+        assertNotNull(registry.getTool("rebind_breakpoints"))
 
         // Execution Control Tools (7)
         assertNotNull(registry.getTool("resume_execution"))

@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-10
+
+### Added
+
+- 新增 `rebind_breakpoints` 工具（`rider-dbg bp rebind`），刷新本地磁盘 VFS 与文档后在活跃调试会话中一键重绑行断点。
+- `rider-dbg` CLI 新增热重载联动能力：`bp set` 自动识别 `unity-playtest /hotreload` 或本地 PDB 时间戳失步并告警，支持 `--sync` / `rider-dbg bp sync [--resume-play]` 一键触发 Unity 重编译刷新 PDB 并重绑所有断点。
+
+### Fixed
+
+- `set_breakpoint` 与 `get_source_context` 强制刷新本地 VFS 与文档/PSI 缓存，解决外部编辑文件后 Rider 行号与源码不同步导致断点设置失败的问题。
+- `set_breakpoint` 与 `list_breakpoints` 读取活跃会话真实断点呈现状态，不再对未绑定/PDB 失步断点返回假阳性 `verified = true`。
+
 ## [5.5.3] - 2026-12-09
 
 ### Changed

@@ -14,9 +14,11 @@ import com.github.hechtcarmel.jetbrainsdebuggermcpplugin.tools.util.VirtualFileR
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.application.runReadAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileTypes.LanguageFileType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.xdebugger.XDebuggerUtil
 import com.intellij.xdebugger.breakpoints.SuspendPolicy
 import com.intellij.xdebugger.breakpoints.XBreakpointManager
@@ -26,6 +28,7 @@ import com.intellij.xdebugger.breakpoints.XLineBreakpointType
 import com.intellij.xdebugger.evaluation.EvaluationMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -84,14 +87,23 @@ class SetBreakpointTool : AbstractMcpTool() {
         val enabled = ToolArguments.optionalBoolean(arguments, "enabled", default = true)
         val temporary = ToolArguments.optionalBoolean(arguments, "temporary", default = false)
 
-        // Find the file
-        val virtualFile = VirtualFileResolver.resolve(filePath)
+        // Refresh local VFS and commit document/PSI so externally edited lines are visible immediately
+        val virtualFile = VirtualFileResolver.resolve(filePath, refresh = true)
             ?: return createErrorResult(
                 "File not found: $filePath. " +
                     "For files inside JAR archives, use the '!/' separator " +
                     "(e.g. /path/to/lib-sources.jar!/com/example/Foo.kt) and ensure the JAR " +
                     "is attached to the project as a library."
             )
+
+        if (virtualFile.isInLocalFileSystem) {
+            withContext(Dispatchers.EDT) {
+                FileDocumentManager.getInstance().reloadFiles(virtualFile)
+                FileDocumentManager.getInstance().getDocument(virtualFile)?.let { doc ->
+                    PsiDocumentManager.getInstance(project).commitDocument(doc)
+                }
+            }
+        }
 
         val breakpointManager = getDebuggerManager(project).breakpointManager
         val lineIndex = line - 1 // Convert to 0-based
@@ -154,13 +166,25 @@ class SetBreakpointTool : AbstractMcpTool() {
                 }
             }
 
+            if (getDebuggerManager(project).debugSessions.any { !it.isStopped }) {
+                delay(120)
+            }
+
+            val verification = BreakpointVerificationInspector.inspect(project, breakpoint)
+            val statusMessage = if (verification.verified) {
+                "Breakpoint set at ${virtualFile.name}:$line"
+            } else {
+                "Breakpoint set at ${virtualFile.name}:$line (unverified: ${verification.message ?: "unbound in active session"})"
+            }
+
             createJsonResult(SetBreakpointResult(
                 breakpointId = StableObjectIds.idFor(breakpoint),
                 status = "set",
-                verified = true,
-                message = "Breakpoint set at ${virtualFile.name}:$line",
+                verified = verification.verified,
+                message = statusMessage,
                 file = filePath,
-                line = line
+                line = line,
+                verificationMessage = verification.message
             ))
         } catch (e: CancellationException) {
             throw e

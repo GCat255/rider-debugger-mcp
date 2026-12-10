@@ -22,7 +22,8 @@ export function resolveConnectionOptions(opts = {}) {
         ? opts.httpTimeoutMs
         : DEFAULT_TIMEOUT_MS;
     const projectPath = opts.project ?? process.env.RIDER_DBG_PROJECT ?? null;
-    return { host, port, timeoutMs, projectPath, baseUrl: `http://${host}:${port}` };
+    const playtestUrl = opts.playtestUrl ?? process.env.UNITY_PLAYTEST_URL ?? null;
+    return { host, port, timeoutMs, projectPath, playtestUrl, baseUrl: `http://${host}:${port}` };
 }
 
 export class RiderBridgeClient {
@@ -32,6 +33,7 @@ export class RiderBridgeClient {
         this.port = resolved.port;
         this.timeoutMs = resolved.timeoutMs;
         this.projectPath = resolved.projectPath;
+        this.playtestUrl = resolved.playtestUrl;
         this.baseUrl = resolved.baseUrl;
     }
 

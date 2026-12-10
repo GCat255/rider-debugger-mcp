@@ -71,7 +71,7 @@ class GetSourceContextTool : AbstractMcpTool() {
             centerLine = position.line + 1
         }
 
-        val virtualFile = VirtualFileResolver.resolve(filePath)
+        val virtualFile = VirtualFileResolver.resolve(filePath, refresh = true)
             ?: return createErrorResult(
                 "File not found: $filePath. " +
                     "For files inside JAR archives, use the '!/' separator " +
